@@ -1,0 +1,19 @@
+# Conda environment for the fiber bundle segmentation tool (all models).
+#   conda env create -f environment.yml
+#   conda activate fiberseg
+name: fiberseg
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - openjpeg          # provides opj_decompress, used to read the .jp2 slides
+  - numpy
+  - scipy
+  - pillow
+  - tifffile
+  - scikit-image      # --ascii export (contours, tissue outline)
+  - pip
+  - pip:
+      - torch==2.6.0              # the default Linux wheel includes CUDA
+      - nnunetv2==2.5.1           # nnunet model
+      - transformers>=4.56,<6     # dino model (DINOv3)
