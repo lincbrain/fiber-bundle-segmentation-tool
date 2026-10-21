@@ -93,13 +93,22 @@ to open on top of the original slide as a starting point for manual annotation. 
 - `"fibers"` (red): one closed contour per detected bundle (and per hole in a bundle);
 - `"outline"` (green): the tissue outline, found automatically from the slide image.
 
-Coordinates are **pixels of the mask (level 4)** by default, like the PNG: `x` = column, `y` =
-`height - 1 - row` (y points up, as in `1-zarr2ascii.py`). With `--ascii_level 0` they are
-**pixels of the original full-resolution jp2 (level 0)** instead, saved as
-`NAME_<model>_level0.ASC`: each mask pixel maps to the centre of the 16x16 block of original
-pixels it covers, and y is flipped with the full height read from the jp2 header. The contours are
-traced on the mask in both cases, so level 0 has the same detail (~16 original pixels), just in
-larger units. `z` is 0 (one 2D file per slide). If the mask PNG already
+Coordinates are in **micrometres** by default (`--ascii_units um`), Neurolucida's unit, so the
+contours have the same size as ones drawn by hand in Neurolucida. The pixel size is read from each
+jp2's own metadata (`xmp:PixelWidth`, 0.4397 µm for the MF275 scans; 0.44 µm with a warning if
+missing). The origin is the image's top-left corner and y points up, so the slide lies at negative
+y: a mask pixel `(row, col)` has its centre at `x = (col + 0.5) * 16 * pixel_size`,
+`y = -(row + 0.5) * 16 * pixel_size`. (Checked on MF275 s22 against a partial outline traced by
+hand in Neurolucida: same scale to within 1%; the two files differ only by a shift, since the
+hand-traced one used an origin set in Neurolucida.)
+
+For pixel coordinates (e.g. for IMOD), use `--ascii_units level4` (pixels of the mask, like the
+PNG; `x` = column, `y` = `height - 1 - row`, as in `1-zarr2ascii.py`) or `--ascii_units level0`
+(pixels of the original full-resolution jp2; each mask pixel maps to the centre of the 16x16 block
+of original pixels it covers, and y is flipped with the full height from the jp2 header). These
+are saved as `NAME_<model>_level4.ASC` / `NAME_<model>_level0.ASC`. In every case the contours are
+traced on the mask, so they have its detail (~7 µm), only the units differ. `z` is 0 (one 2D file
+per slide). If the mask PNG already
 exists, `--ascii` only creates the missing `.ASC` (the slide is decoded again for the outline,
 but not re-segmented).
 
@@ -111,7 +120,7 @@ but not re-segmented).
 | `--min_size` | 200 (unet models and dino), 800 (synthetic), 0 (nnunet) | Removes detections smaller than this many mask pixels (1 pixel ≈ 49 µm²). |
 | `--no_mirroring` | off | Faster, slightly less accurate. Good for a quick first look. Not used by `dino`. |
 | `--ascii` | off | Also write a Neurolucida `.ASC` file per slide (see Output). |
-| `--ascii_level` | 4 | `.ASC` coordinates in pixels of the mask (`4`) or of the original full-resolution jp2 (`0`). |
+| `--ascii_units` | um | `.ASC` coordinates in micrometres (`um`, for Neurolucida), or in pixels of the mask (`level4`) or of the original full-resolution jp2 (`level0`). |
 | `--overwrite` | off | Recompute masks (and `.ASC` files) that already exist (e.g. after changing `--threshold`). |
 | `--weights_dir` | `./weights` | Where the model weights are (see section 2). |
 | `--device` | `cuda` if available | e.g. `cuda:1` for a second GPU, `cpu` without a GPU. |
@@ -182,8 +191,8 @@ jp2 decoder path is passed on in `OPJ_DECOMPRESS`. Step-by-step instructions: [U
   8x, contrast enhancement, Otsu, the 1–2 largest contours filled, upsampled, then the script's
   erode/dilate sequence), both from `/autofs/space/aglaea_001/users/projects/ascii-convert/chiara/`.
   Its cv2 calls are replaced by numpy/scipy, so it also runs in the nnU-Net env (checked to give
-  identical masks to cv2). Changes from the scripts: (0) coordinates are mask (level-4) or, with
-  `--ascii_level 0`, full-resolution (level-0) pixels instead of `1-zarr2ascii.py`'s `0.0105 * 2**level` units (same orientation and file format); (1) masks are
+  identical masks to cv2). Changes from the scripts: (0) coordinates are in µm (or, with `--ascii_units`,
+  mask or full-resolution pixels) instead of `1-zarr2ascii.py`'s `0.0105 * 2**level` units (same orientation and file format); (1) masks are
   zero-padded before contouring, so
   objects touching the image edge still give closed contours; (2) `histo_mask.py`'s contrast step
   wrapped around in uint8 (`+ 140`, `* 255`), so grey values ~100-116, e.g. around the bright

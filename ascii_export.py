@@ -118,21 +118,36 @@ def tissue_outline(image: np.ndarray, scalor: int = 8) -> np.ndarray:
 # ----------------------------------------------------------------------------
 # ASC writing (1-zarr2ascii.py)
 # ----------------------------------------------------------------------------
-def mask_contours(mask: np.ndarray, factor: float = 1, height: int = None) -> list:
-    """Closed contours of a binary mask as [N, 2] arrays of (x, y), with x = column and
-    y = (height - 1 - row), as in 1-zarr2ascii.py. The coordinates are pixels of an image factor
-    times larger than the mask (factor 1: the mask itself) whose height is height (default: the
-    mask's); a mask pixel maps to the centre of the factor x factor block of pixels it covers."""
+def coordinate_map(units: str, mask_height: int, factor: int, full_height: int = None,
+                   pixel_size_um: float = None):
+    """Function mapping mask pixel coordinates (col, row; row pointing down) to ASC (x, y), with
+    y pointing up. The full-resolution image is factor times larger than the mask.
+      'um':     micrometres (Neurolucida's unit), origin at the image's top-left corner, so the
+                image lies at negative y. pixel_size_um is the full-resolution pixel size.
+      'level4': mask pixels, y = mask_height - 1 - row, as in 1-zarr2ascii.py.
+      'level0': full-resolution pixels, y = full_height - 1 - row. A mask pixel maps to the centre
+                of the factor x factor block of full-resolution pixels it covers."""
+    if units == 'um':
+        size = pixel_size_um * factor
+        return lambda col, row: ((col + 0.5) * size, -(row + 0.5) * size)
+    if units == 'level4':
+        return lambda col, row: (col, (mask_height - 1) - row)
+    if units == 'level0':
+        return lambda col, row: ((col + 0.5) * factor - 0.5, (full_height - 1) - ((row + 0.5) * factor - 0.5))
+    raise ValueError(f"unknown units '{units}'")
+
+
+def mask_contours(mask: np.ndarray, to_xy) -> list:
+    """Closed contours of a binary mask as [N, 2] arrays of (x, y) = to_xy(col, row), where
+    (col, row) are mask pixel coordinates (see coordinate_map)."""
     H = mask.shape[0]
-    height = H if height is None else height
     img = np.rot90(mask.astype(np.uint8), k=3)
     # zero border so that objects touching the image edge still give closed contours
     contours = measure.find_contours(np.pad(img, 1), level=0.5, fully_connected='high')
     out = []
     for c in contours:
-        c = approximate_polygon(c - 1, tolerance=1)  # (x, y) in mask pixels
-        col, row = c[:, 0], (H - 1) - c[:, 1]
-        out.append(np.stack([(col + 0.5) * factor - 0.5, (height - 1) - ((row + 0.5) * factor - 0.5)], axis=1))
+        c = approximate_polygon(c - 1, tolerance=1)  # (col, H - 1 - row) in mask pixels
+        out.append(np.stack(to_xy(c[:, 0], (H - 1) - c[:, 1]), axis=1))
     return out
 
 
@@ -159,11 +174,11 @@ def write_asc(path: Path, regions: list):
         f.write(asc_text)
 
 
-def export_asc(path: Path, mask: np.ndarray, image: np.ndarray, factor: float = 1, height: int = None):
+def export_asc(path: Path, mask: np.ndarray, image: np.ndarray, to_xy):
     """Write the fiber contours of mask plus the tissue outline of image (both at the mask's
-    resolution) to an ASC file, in the pixel coordinates of an image factor times larger than the
-    mask, of the given height (see mask_contours). Returns the number of (fiber, outline) contours."""
-    fibers = mask_contours(mask, factor, height)
-    outline = mask_contours(tissue_outline(image), factor, height)
+    resolution) to an ASC file, with coordinates to_xy(col, row) (see coordinate_map).
+    Returns the number of (fiber, outline) contours."""
+    fibers = mask_contours(mask, to_xy)
+    outline = mask_contours(tissue_outline(image), to_xy)
     write_asc(path, [(FIBERS, fibers), (OUTLINE, outline)])
     return len(fibers), len(outline)

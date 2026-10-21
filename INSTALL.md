@@ -166,8 +166,8 @@ python ~/segmentation_tool/segment.py \
 - `--output_dir`: a folder for the results (created if it doesn't exist).
 - `--model`: one of `synthetic`, `unet`, `unet_pretrained`, `nnunet`, `dino`.
 - `--ascii`: also save the Neurolucida `.ASC` files. Leave it out if you only want the PNG masks.
-  They are in the pixels of the mask (level 4). Add `--ascii_level 0` to get them in the pixels
-  of the original full-resolution slide instead.
+  They are in micrometres, like contours drawn in Neurolucida. (`--ascii_units level4` or
+  `level0` gives pixel coordinates instead, e.g. for IMOD.)
 
 To see all options: `python ~/segmentation_tool/segment.py --help`
 

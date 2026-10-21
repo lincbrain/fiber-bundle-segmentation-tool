@@ -166,11 +166,13 @@ slide. This is a Neurolucida text file with two kinds of closed contour:
 - `fibers` (red): the outline of each detected fiber bundle;
 - `outline` (green): the outline of the tissue section, found automatically.
 
-The `.ASC` coordinates are in **pixels of the mask** (level 4, y points up), like the PNG. To get
-them in **pixels of the original full-resolution slide** (level 0) instead, add
-`--ascii_level 0`; those files are called `NAME_<model>_level0.ASC`. Use whichever matches the
-image you open them on. Open it on top of the
-original slide in Neurolucida and use it as a starting point for the manual annotation. Already ran the segmentation
+The `.ASC` coordinates are in **micrometres**, like contours drawn in Neurolucida, so the
+contours have the right size on the original slide. Open it on top of the original slide in
+Neurolucida and use it as a starting point for the manual annotation. Its origin is the top-left
+corner of the slide image, so if your Neurolucida session uses a different origin, the contours
+appear shifted (not resized): move them onto the slide once. For pixel coordinates instead (e.g.
+for IMOD), add `--ascii_units level4` (pixels of the mask) or `--ascii_units level0` (pixels of
+the original slide); those files are called `NAME_<model>_level4.ASC` / `_level0.ASC`. Already ran the segmentation
 without `--ascii`? Run the same command again with `--ascii` added: only the `.ASC` files are
 made, without segmenting again (it still takes a little time per slide to read it for the outline).
 
@@ -198,7 +200,7 @@ Add these to the command only if you need them:
 | `--min_size` | Removes detected spots smaller than this many mask pixels (1 pixel ≈ 7×7 µm). Raise it if you get many small specks. Defaults: 200 (unet, unet_pretrained, dino), 800 (synthetic), 0 = off (nnunet) | `--min_size 1500` |
 | `--no_mirroring` | Faster, slightly less accurate. Good for a quick test | `--no_mirroring` |
 | `--ascii` | Also save a Neurolucida `.ASC` file per slide (see section 5) | `--ascii` |
-| `--ascii_level` | Coordinates of the `.ASC`: `4` = pixels of the mask (default), `0` = pixels of the original full-resolution slide | `--ascii_level 0` |
+| `--ascii_units` | Units of the `.ASC`: `um` = micrometres, for Neurolucida (default); `level4` = pixels of the mask; `level0` = pixels of the original full-resolution slide | `--ascii_units level4` |
 | `--overwrite` | Recompute masks (and `.ASC` files) that already exist (e.g. after changing `--threshold`). Without it, existing ones are skipped | `--overwrite` |
 | `--device` | Which GPU to use, if the machine has several and one is busy (`cuda:0`, `cuda:1`, ...) | `--device cuda:1` |
 

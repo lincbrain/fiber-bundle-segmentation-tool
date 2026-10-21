@@ -18,7 +18,7 @@ import argparse
 import glob
 import json
 import os
-import math
+import re
 import shutil
 import struct
 import subprocess
@@ -35,7 +35,7 @@ from PIL import Image
 from scipy import ndimage
 from scipy.ndimage import gaussian_filter
 
-from ascii_export import export_asc
+from ascii_export import coordinate_map, export_asc
 from unet import load_checkpoint
 
 TOOL_DIR = Path(__file__).resolve().parent
@@ -125,14 +125,17 @@ def read_jp2(path: Path, reduce: int) -> np.ndarray:
     return image
 
 
-def jp2_height(path: Path) -> int:
-    """Full-resolution (level 0) height of a JPEG2000 file, from its 'ihdr' header box."""
+def jp2_header(path: Path) -> Tuple[int, float]:
+    """Full-resolution (level 0) height of a JPEG2000 file (its 'ihdr' box) and its pixel size in
+    um (the scanner's XMP metadata, xmp:PixelWidth, which Neurolucida also uses; None if absent)."""
     with open(path, 'rb') as f:
-        head = f.read(4096)
+        head = f.read(65536)
     i = head.find(b'ihdr')
     if i < 0:
         raise ValueError("no 'ihdr' box in the jp2 header")
-    return struct.unpack('>I', head[i + 4:i + 8])[0]
+    m = re.search(rb'xmp:PixelWidth="([0-9.]+)"', head)
+    pixel_size = float(m.group(1)) if m and float(m.group(1)) > 0 else None
+    return struct.unpack('>I', head[i + 4:i + 8])[0], pixel_size
 
 
 def get_gaussian_importance_map(patch_size: Tuple[int, ...], sigma_scale: float = 1/8) -> np.ndarray:
@@ -293,10 +296,12 @@ def main():
                         help='Also write a Neurolucida ASCII file (.ASC) per slide with the bundle contours '
                              '("fibers") and the automatic tissue outline ("outline"). For slides that '
                              'already have a mask, only the .ASC is made (no new segmentation).')
-    parser.add_argument('--ascii_level', type=int, choices=[4, 0], default=4,
-                        help='Resolution of the .ASC coordinates: 4 = pixels of the mask (pyramid level 4, '
-                             'like the PNG); 0 = pixels of the original full-resolution jp2 (level 0, '
-                             'saved as NAME_<model>_level0.ASC)')
+    parser.add_argument('--ascii_units', choices=['um', 'level4', 'level0'], default='um',
+                        help='Units of the .ASC coordinates. um: micrometres, for Neurolucida (pixel size '
+                             'from the jp2 metadata; origin at the top-left corner of the image, y up). '
+                             'level4: pixels of the mask, like the PNG; level0: pixels of the original '
+                             'full-resolution jp2 (e.g. for IMOD). The pixel versions are saved as '
+                             'NAME_<model>_level4.ASC / _level0.ASC.')
     parser.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     parser.add_argument('--overwrite', action='store_true', help='Recompute masks (and .ASC files) that already exist')
     args = parser.parse_args()
@@ -336,7 +341,8 @@ def main():
     failed = []
     for i, path in enumerate(files, 1):
         out_path = output_dir / f"{path.stem}_{args.model}_mask.png"
-        asc_path = output_dir / f"{path.stem}_{args.model}{'_level0' if args.ascii_level == 0 else ''}.ASC"
+        asc_suffix = '' if args.ascii_units == 'um' else f'_{args.ascii_units}'
+        asc_path = output_dir / f"{path.stem}_{args.model}{asc_suffix}.ASC"
         print(f"[{i}/{len(files)}] {path.name}")
         need_mask = args.overwrite or not out_path.exists()
         need_asc = args.ascii and (args.overwrite or not asc_path.exists())
@@ -365,9 +371,14 @@ def main():
                 Image.fromarray(mask * 255).save(out_path)
                 print(f"  saved {out_path} ({time.time() - t0:.0f}s)")
             if need_asc:
-                factor = 2 ** (args.reduce - args.ascii_level)
-                height = mask.shape[0] if factor == 1 else math.ceil(jp2_height(path) / 2 ** args.ascii_level)
-                n_fibers, n_outline = export_asc(asc_path, mask, image, factor, height)
+                full_height = pixel_size = None
+                if args.ascii_units != 'level4':
+                    full_height, pixel_size = jp2_header(path)
+                if args.ascii_units == 'um' and pixel_size is None:
+                    pixel_size = 0.44
+                    print("  WARNING: no pixel size in the jp2 metadata, assuming 0.44 um/px for the .ASC")
+                to_xy = coordinate_map(args.ascii_units, mask.shape[0], 2 ** args.reduce, full_height, pixel_size)
+                n_fibers, n_outline = export_asc(asc_path, mask, image, to_xy)
                 print(f"  saved {asc_path} ({n_fibers} bundle + {n_outline} outline contours)")
         except Exception as e:  # keep going so one bad slide doesn't stop a batch
             print(f"  FAILED: {type(e).__name__}: {e}")
