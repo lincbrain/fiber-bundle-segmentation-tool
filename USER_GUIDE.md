@@ -9,14 +9,15 @@ the bundle contours and the tissue outline (section 5).
 
 > This guide is for **lab members working on the Martinos filesystem**, where everything is
 > already installed. On your own Linux computer: first follow [INSTALL.md](INSTALL.md), then type
-> `python ~/segmentation_tool/segment.py` instead of the long `.../segment.sh` path used below.
+> `python ~/segmentation_tool/segment.py` instead of the long `.../segment.sh` path used below
+> (and `python ~/segmentation_tool/run_test.py` / `overlay.py` for `run_test.sh` / `overlay.sh`).
 
 ---
 
 ## Cheat sheet
 
 ```bash
-TOOL=/autofs/space/atropos_003/users/kb1049/segmentation_tool/segment.sh
+TOOL=/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/segment.sh
 
 # whole folder, keeps running after you log out
 nohup $TOOL --input /path/to/slides --output_dir /path/to/results --model synthetic > /path/to/results_log.txt 2>&1 &
@@ -32,6 +33,14 @@ $TOOL --input /path/to/slides --output_dir /path/to/results --model synthetic --
 
 # all options
 $TOOL --help
+
+TOOLDIR=/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool
+
+# try all 5 models on one slide -> NAME_model_comparison.png (to choose a model)
+$TOOLDIR/run_test.sh --input /path/to/slide.jp2 --output_dir /path/to/test
+
+# masks outlined on the slides -> NAME_<model>_overlay.png (after a segmentation run)
+$TOOLDIR/overlay.sh --input /path/to/slides --output_dir /path/to/results --model synthetic
 ```
 ---
 
@@ -45,7 +54,7 @@ You need:
 You don't need to install anything. Everything runs from this folder:
 
 ```
-/autofs/space/atropos_003/users/kb1049/segmentation_tool
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool
 ```
 
 ---
@@ -56,7 +65,7 @@ Open a terminal on the GPU machine and type this, all on one line (or use `\` at
 to continue it on the next one, as below):
 
 ```bash
-/autofs/space/atropos_003/users/kb1049/segmentation_tool/segment.sh \
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/segment.sh \
     --input       WHAT_TO_SEGMENT \
     --output_dir  WHERE_TO_SAVE_RESULTS \
     --model       WHICH_MODEL
@@ -68,13 +77,13 @@ Replace the three capitalized parts:
 |---|---|---|
 | `--input` | A **folder** of `.jp2` slides (segments all of them), **one `.jp2` file**, or several of either separated by spaces | `/autofs/space/nyx_002/users/vsundaresan/MN_121FR` |
 | `--output_dir` | A folder for the results. It is created if it doesn't exist. Use a different folder per subject/model to keep things tidy | `/autofs/space/mylab/users/me/results/MN121_synthetic` |
-| `--model` | One of `synthetic`, `unet`, `unet_pretrained`, `nnunet`, `dino` (see section 3) | `synthetic` |
+| `--model` | One of `nnunet`, `dino`, `synthetic`, `unet`, `unet_pretrained` (see section 3) | `synthetic` |
 
 ### Ready-to-copy examples
 
 **A whole subject (every slide in the folder):**
 ```bash
-/autofs/space/atropos_003/users/kb1049/segmentation_tool/segment.sh \
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/segment.sh \
     --input /autofs/space/nyx_002/users/vsundaresan/MN_121FR \
     --output_dir /path/to/my/results/MN121_synthetic \
     --model synthetic
@@ -82,7 +91,7 @@ Replace the three capitalized parts:
 
 **A single slide:**
 ```bash
-/autofs/space/atropos_003/users/kb1049/segmentation_tool/segment.sh \
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/segment.sh \
     --input /autofs/space/nyx_002/users/vsundaresan/MN_121FR/mn121FR_c06_s22nDF.jp2 \
     --output_dir /path/to/my/results/MN121_synthetic \
     --model synthetic
@@ -90,7 +99,7 @@ Replace the three capitalized parts:
 
 **A few chosen slides:**
 ```bash
-/autofs/space/atropos_003/users/kb1049/segmentation_tool/segment.sh \
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/segment.sh \
     --input /path/to/slides/slide_10.jp2 /path/to/slides/slide_20.jp2 /path/to/slides/slide_30.jp2 \
     --output_dir /path/to/my/results/test \
     --model unet
@@ -107,18 +116,41 @@ Replace the three capitalized parts:
 
 | `--model` | What it is | Time per large slide |
 |---|---|---|
-| `synthetic` | Trained on real annotated slides plus synthetic, tractography-based images | a few minutes |
-| `unet` | Trained on real annotated slides (combines 5 models) | ~7 min |
-| `unet_pretrained` | Like `unet`, but first pre-trained on many unlabeled slides (combines 5 models) | ~7 min |
-| `nnunet` | nnU-Net, a widely used self-configuring segmentation method, trained on real annotated slides (combines 5 models) | ~1 min |
-| `dino` | Built on a large general-purpose image model (DINOv3), with training that favors connected bundles (combines 5 models) | ~7 min |
+| `nnunet` | nnU-Net, a widely used self-configuring segmentation method (combines 5 models). **Usually more conservative.** Trained on Dataset301 | ~1 min |
+| `dino` | Built on a large general-purpose image model (DINOv3), with training that favors connected bundles (combines 5 models). **Usually finds more bundle, but also more false detections.** Trained on Dataset301 | ~7 min |
+| `synthetic` | "Syntract": trained on synthetic, tractography-based images plus the annotated slides of **one brain only (MF191)**. **Usually finds more bundle, but also more false detections.** | a few minutes |
+| `unet` | A standard UNet (combines 5 models). Trained on Dataset301 | ~7 min |
+| `unet_pretrained` | Like `unet`, but first pre-trained on many unlabeled slides, then trained on Dataset301 (combines 5 models) | ~7 min |
+
+**What each model learned from** (section numbers = section index in each brain):
+
+| | `nnunet`, `dino`, `unet`, `unet_pretrained` ("Dataset301") | `synthetic` (Syntract) |
+|---|---|---|
+| **Training: annotated slides** | 59 sections from 3 brains: **MR256** sections 1–32 (whole brain), **MF191** sections 1–16 (front half), **MN115** sections 17–27 (back half) | **MF191** sections 1–30 (whole brain) only |
+| **Training: other data** | `unet_pretrained` only: unlabeled slides of the LINC brains (no annotations) | Synthetic images made from **MF278** tractography (70% of the training images) |
+| **Validation** | Each of the 5 models is checked on a different ~12 of the 59 sections (5-fold cross-validation), then the 5 are combined | 27 sections of **MR256** (1–32 except 5, 10, 15, 20, 26) |
 
 The models make different trade-offs, and no single one is best on every brain. A good approach:
 
-1. Run `synthetic` on the whole subject for a quick first look.
-2. Pick 3–5 representative slides and run the other models on just those (see "A few chosen
-   slides" above).
-3. Compare the masks by eye, then use the model that works best for your subject on everything.
+1. Pick 1–3 representative slides and run **all 5 models** on them with `run_test.sh` (section 3a).
+2. Look at the comparison picture(s) and choose the model that works best for your subject.
+3. Run that model on the whole subject (section 4), and check the results with `overlay.sh`
+   (section 5a).
+
+### 3a. Try all models on one slide
+
+```bash
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/run_test.sh \
+    --input /autofs/space/nyx_002/users/vsundaresan/MN_121FR/mn121FR_c06_s22nDF.jp2 \
+    --output_dir /path/to/my/results/MN121_test
+```
+
+This runs the 5 models one after the other (~25 min for a large slide; add `--no_mirroring` for a
+faster, slightly less accurate look) and saves **`NAME_model_comparison.png`** in the output folder:
+six pictures of the slide, the first one alone and the others with the bundles found by each model
+**outlined in cyan** (only the outline, so you can see the tissue inside). The slide is brightened
+so it's visible at this size. Each model's mask is also saved, so if you rerun the command, only
+the picture is redone. You can give several slides after `--input`: you get one picture per slide.
 
 ---
 
@@ -129,7 +161,7 @@ your connection drops, a normal run stops. To avoid that, start it with `nohup` 
 messages to a log file:
 
 ```bash
-nohup /autofs/space/atropos_003/users/kb1049/segmentation_tool/segment.sh \
+nohup /autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/segment.sh \
     --input /autofs/space/nyx_002/users/vsundaresan/MN_121FR \
     --output_dir /path/to/my/results/MN121_unet \
     --model unet \
@@ -188,6 +220,23 @@ Model 'synthetic': ...                        <- the model you chose
 Done: 45/45 slides processed.
 ```
 
+### 5a. Look at the masks on top of the slides
+
+The masks alone are hard to judge. To see them on the slide, run `overlay.sh` with **the same
+`--input`, `--output_dir` and `--model`** as the segmentation:
+
+```bash
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/overlay.sh \
+    --input /autofs/space/nyx_002/users/vsundaresan/MN_121FR \
+    --output_dir /path/to/my/results/MN121_synthetic \
+    --model synthetic
+```
+
+For every slide that has a mask, this saves **`NAME_<model>_overlay.png`** next to it: the slide
+(brightened so it's visible, ~2500 pixels wide) with each detected bundle **outlined in cyan**.
+Only the outline is drawn, so you can see the tissue inside. It takes ~30 s per slide and needs no
+GPU.
+
 ---
 
 ## 6. Optional settings
@@ -216,7 +265,7 @@ Otherwise slides that already have a mask are skipped and nothing changes.
 | `FAILED: ... could not decode jp2 (file truncated or corrupt?)` | That slide file is damaged, usually from an incomplete copy. The other slides are still processed, and the failed ones are listed at the end. Ask whoever provided the data for a fresh copy. |
 | `No .jp2 files found in the given input(s).` | The folder has no files ending in `.jp2`. Check the path. |
 | `Input not found: ...` | Typo in the path, or a path with spaces that isn't in quotes. |
-| `invalid choice: ...` after `--model` | Model name misspelled. Use exactly `synthetic`, `unet`, `unet_pretrained`, `nnunet` or `dino`. |
+| `invalid choice: ...` after `--model` | Model name misspelled. Use exactly `nnunet`, `dino`, `synthetic`, `unet` or `unet_pretrained`. |
 | `Permission denied` | You can't write to the output folder (pick one in your own space), or you don't have access to the slides or the tool. Ask for access. |
 | `CUDA out of memory` | Someone else is using the GPU. Check with `nvidia-smi`, then try later or use another GPU with `--device cuda:1`. |
 | The computer becomes very slow, or the run is `Killed` | Not enough memory (RAM). Large slides need ~16 GB free. Run when the machine is less busy, or on a bigger machine. |

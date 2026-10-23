@@ -179,7 +179,7 @@ To see all options: `python ~/segmentation_tool/segment.py --help`
 applies to you too. Only the start of the command differs: wherever it says
 
 ```
-/autofs/space/atropos_003/users/kb1049/segmentation_tool/segment.sh
+/autofs/space/atropos_003/users/kb1049/fiber_bundle_segmentation_tool/segment.sh
 ```
 
 type instead
@@ -188,7 +188,8 @@ type instead
 python ~/segmentation_tool/segment.py
 ```
 
-after `conda activate fiberseg`. Its sections on choosing a model (3), long runs that continue
+after `conda activate fiberseg` (and likewise `run_test.sh` → `python ~/segmentation_tool/run_test.py`,
+`overlay.sh` → `python ~/segmentation_tool/overlay.py`). Its sections on choosing a model (3), long runs that continue
 after you close the terminal (4), the results (5), the options (6) and error messages (7) all
 apply as written.
 

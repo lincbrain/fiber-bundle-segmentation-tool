@@ -1,7 +1,7 @@
 # Fiber bundle segmentation tool
 
 Automatically segments tracer-labeled fiber bundles in dark-field histology slides (`.jp2`).
-Several trained models are available (UNet, pretrained UNet, synthetic-data UNet, nnU-Net, DINOv3).
+Several trained models are available (nnU-Net, DINOv3, synthetic-data UNet, UNet, pretrained UNet).
 Each slide gets a black-and-white mask where the fiber bundles are white and, optionally, a
 Neurolucida `.ASC` file with the bundle contours and the tissue outline.
 
@@ -68,15 +68,59 @@ Masks that already exist are skipped, so rerunning the same command resumes an i
 
 ## Models
 
-| `--model`         | What it is                                                                 | Time per large slide (GPU) |
-|-------------------|----------------------------------------------------------------------------|--------------------------|
-| `unet`            | UNet trained on real annotated slides (ensemble of 5 models)               | ~7 min                   |
-| `unet_pretrained` | Same, but first pretrained on unlabeled histology (ensemble of 5 models)   | ~7 min                   |
-| `synthetic`       | UNet trained on tractography-based synthetic + real data (MICCAI 2026)     | ~3 min                   |
-| `nnunet`          | nnU-Net 2D, all bundle densities (ensemble of 5 folds)                     | ~1 min                   |
-| `dino`            | DINOv3 foundation-model encoder + UNet decoder, topology-aware training (ensemble of 5 models) | ~7 min |
+| `--model`         | What it is                                                                 | Trained on | Time per large slide (GPU) |
+|-------------------|----------------------------------------------------------------------------|------------|--------------------------|
+| `nnunet`          | nnU-Net 2D, all bundle densities (ensemble of 5 folds). Usually more conservative. | Dataset301 | ~1 min |
+| `dino`            | DINOv3 foundation-model encoder + UNet decoder, topology-aware training (ensemble of 5 models). Usually predicts more bundle, but also more false positives. | Dataset301 | ~7 min |
+| `synthetic`       | Syntract: UNet trained on tractography-based synthetic + real data (MICCAI 2026). Usually predicts more bundle, but also more false positives. | Synthetic images + one brain only (MF191) | ~3 min |
+| `unet`            | UNet (ensemble of 5 models)                                                | Dataset301 | ~7 min                   |
+| `unet_pretrained` | Same, but first pretrained on unlabeled histology (ensemble of 5 models)   | Unlabeled slides (pretraining), then Dataset301 | ~7 min |
 
-It's worth trying more than one model on a few slides and comparing the results by eye.
+### Training and validation data
+
+| | `nnunet`, `dino`, `unet`, `unet_pretrained` (Dataset301) | `synthetic` (Syntract) |
+|---|---|---|
+| **Annotated training sections** | MR256 1–32, MF191 1–16, MN115 17–27 (59 sections) | MF191 1–30 (whole brain) |
+| **Other training data** | `unet_pretrained` only: unlabeled LINC slides (pretraining) | Synthetic images from MF278 tractography (70% of each batch) |
+| **Validation** | 5-fold cross-validation over the 59 sections (~12 per fold, the 3 brains mixed) | MR256: 27 sections (1–32 except 5, 10, 15, 20, 26) |
+
+Section numbers are the section index within each brain. All annotations are the LINC dense, moderate
+and light bundle masks merged into one "bundle" label, at OME-Zarr level 4 (~7 µm/px).
+
+Details:
+- **Folds:** each of the 5 models of an ensemble is trained on ~47 of the 59 sections and validated on
+  the other ~12; the tool averages all 5. Each method made its own random split: nnU-Net its
+  `splits_final.json`, the UNets scikit-learn `KFold` (shuffled, seed 42), DINO its own `make_folds` (seed 0).
+- `dino` read the same sections directly from the LINC OME-Zarrs (`MR256v3:1-32;MN115v3:17-27;MF191:1-16`),
+  so its labels may include annotation edits made after Dataset301 was built (2025-03).
+- `unet_pretrained` was first pretrained without labels (image reconstruction) on the LINC OME-Zarr
+  stacks in `/space/aspasia/2/users/linc/000003/rawdata/` (the first 15 subject folders for training,
+  the rest for validation). The exact list of brains wasn't recorded, and LINC has grown since then.
+- `synthetic` is a single model (no folds). Its real data are `Dataset503_WholeMF191` (30% of each
+  batch) and its validation set `Dataset502_ValidationShot` (real data only). The synthetic images are
+  rendered on the fly by Syntract from 95 MF278 tractography bundles (`.trk`) registered to the MF278 blockface.
+
+It's worth trying more than one model on a few slides and comparing the results by eye: `run_test.py`
+does this for you (see "Compare the models / check the masks by eye" below).
+
+## Compare the models / check the masks by eye
+
+```bash
+# all 5 models on one section -> NAME_model_comparison.png
+python run_test.py --input /path/to/slide.jp2 --output_dir /path/to/test/
+
+# outlines of one model's masks on the slides -> NAME_<model>_overlay.png (after segment.py)
+python overlay.py --input /path/to/slides/ --output_dir /path/to/results/ --model nnunet
+```
+
+`run_test.py` runs `segment.py` with each model (in the order of the table above) and saves the masks
+plus `NAME_model_comparison.png`: the slide alone and one panel per model, ~1500 px each. It takes
+the time of all 5 models together (~25 min per large slide; add `--no_mirroring` for a faster first
+look). Other options are passed on to `segment.py`. `overlay.py` takes the same `--input`,
+`--output_dir` and `--model` as the `segment.py` run and saves `NAME_<model>_overlay.png` (~2500 px)
+next to each mask. In both, the masks are drawn as **cyan outlines** (not filled, so the tissue inside
+stays visible) on the slide, which is shown at ~14 µm/px and brightened, since dark-field slides
+are very dark at this size.
 
 ## Output
 
@@ -146,8 +190,8 @@ Kyriaki-Margarita Bintsi
 
 ## For lab members (Martinos filesystem)
 
-`segment.sh` runs the tool with the lab's shared conda envs and `models_lab.json`, which points
-to the original checkpoint locations (`MAEs/`, `data_synthesis/`, `nnunet_segmentation/`, nothing
+`segment.sh` (and `run_test.sh`, `overlay.sh` for the scripts above) runs the tool with the lab's shared conda envs and `models_lab.json`, which points
+to the original checkpoint locations (`Unets_and_MAEs/`, `data_synthesis/`, `nnunet_segmentation/`, nothing
 copied). For `nnunet`, the `"python"` key in `models_lab.json` makes `segment.py` restart itself
 with the shared `nnUNet` env's python, since nnunetv2 isn't installed in the `lightning` env. The
 jp2 decoder path is passed on in `OPJ_DECOMPRESS`. Step-by-step instructions: [USER_GUIDE.md](USER_GUIDE.md).
@@ -157,9 +201,9 @@ jp2 decoder path is passed on in `OPJ_DECOMPRESS`. Step-by-step instructions: [U
 - `segment.py`: CLI and inference: jp2 decoding (OpenJPEG `opj_decompress`, reduced
   resolution), Z-score normalization with the training statistics, 1024px sliding window with
   Gaussian blending, mirroring TTA and ensembling, then thresholding and small-component removal.
-  The UNet inference logic follows `data_synthesis/MICCAI_code/predict.py`. It was checked to give
+  The UNet inference logic follows `data_synthesis/synthetic-tracer-histology-segmentation/predict.py`. It was checked to give
   a pixel-identical mask on `imagesTs_MR243fixed/bundle_001_0000.png`.
-- `unet.py`: inference-only copy of `FlexibleUNet` from `data_synthesis/MICCAI_code/model.py`.
+- `unet.py`: inference-only copy of `FlexibleUNet` from `data_synthesis/synthetic-tracer-histology-segmentation/model.py`.
   Checkpoints are loaded strictly (only the loss's `criterion.*` buffer is dropped).
 - `dinov3_unet.py`: **generated** verbatim copy of the DINOv3 model and its inference from
   [topology-aware-fiber-bundle-segmentation](https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation)
@@ -199,6 +243,11 @@ jp2 decoder path is passed on in `OPJ_DECOMPRESS`. Step-by-step instructions: [U
   injection site, were cut out of the tissue; it is clipped instead; (3) outline pieces smaller
   than 10% of the largest (specks broken off by the final erosions) are dropped and holes filled,
   so each section gets one outline (two if the hemispheres are separate).
+- `overlay.py` / `run_test.py`: the PNGs for checking masks by eye. The slide is decoded at
+  `--reduce` + 1 (half the masks' resolution; faster and enough for display), scaled so its 99.9th
+  percentile is white, and the masks' outlines are matplotlib contours of the full-resolution mask.
+  `run_test.py` runs `segment.py` once per model in a subprocess (so the nnU-Net env switch still
+  works) and passes unknown options on to it.
 - `models.json` (portable, paths relative to `--weights_dir`) and `models_lab.json` (lab,
   absolute paths): model registries. Each checkpoint glob pattern must match exactly one file.
   Per-model `threshold` and `min_size` are the defaults for `--threshold` and `--min_size`. The

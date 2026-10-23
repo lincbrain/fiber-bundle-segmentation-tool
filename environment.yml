@@ -12,6 +12,7 @@ dependencies:
   - pillow
   - tifffile
   - scikit-image      # --ascii export (contours, tissue outline)
+  - matplotlib        # overlay.py, run_test.py
   - pip
   - pip:
       - torch==2.6.0              # the default Linux wheel includes CUDA
