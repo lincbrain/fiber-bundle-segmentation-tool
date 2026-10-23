@@ -1,7 +1,7 @@
 """
 FlexibleUNet architecture, inference only.
 
-Copied from data_synthesis/MICCAI_code/model.py (same architecture as MAEs/models/unet.py).
+Copied from data_synthesis/synthetic-tracer-histology-segmentation/model.py (same architecture as Unets_and_MAEs/models/unet.py).
 The training-only parts (Lightning module, losses, metrics, wandb, optimizers) are removed so
 the tool only needs torch. The layer names are unchanged, so the original Lightning
 checkpoints load directly (see load_checkpoint).

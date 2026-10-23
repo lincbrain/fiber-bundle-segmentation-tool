@@ -3,11 +3,11 @@
     "description": "UNet trained on real annotated data only (5-fold ensemble, BCE loss).",
     "architecture": "flexible_unet",
     "checkpoints": [
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_1-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_2-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_3-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_4-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_5-*.ckpt"
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_1-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_2-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_3-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_4-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_no_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_5-*.ckpt"
     ],
     "threshold": 0.5,
     "min_size": 200
@@ -16,11 +16,11 @@
     "description": "UNet self-supervised pretrained on unlabeled histology, then finetuned on real annotated data (5-fold ensemble, BCE loss).",
     "architecture": "flexible_unet",
     "checkpoints": [
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_1-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_2-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_3-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_4-*.ckpt",
-      "/autofs/space/atropos_003/users/kb1049/MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_5-*.ckpt"
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_1-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_2-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_3-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_4-*.ckpt",
+      "/autofs/space/atropos_003/users/kb1049/Unets_and_MAEs/checkpoints/finetuning_segmentation/unet_optimized_1024_WITH_last_pretraining_ZSNorm_all_bundles_bce_loss/best_fold_5-*.ckpt"
     ],
     "threshold": 0.5,
     "min_size": 200
