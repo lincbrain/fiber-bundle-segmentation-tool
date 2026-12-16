@@ -401,7 +401,7 @@ the changed files are downloaded.
 
 ## Authors and contact
 
-Developed by Kyriaki-Margarita Bintsi.
+Developed by [Kyriaki-Margarita Bintsi](https://github.com/bintsi).
 
 Questions and bug reports: open an issue on the GitHub repository (**Issues** tab).
 
