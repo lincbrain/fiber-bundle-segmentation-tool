@@ -30,7 +30,7 @@ a synthetic-data UNet ("Syntract"), a UNet and a pretrained UNet.
 ## Quick start
 
 ```bash
-git clone https://github.com/J-Yash/fiber-bundle-segmentation-tool.git
+git clone https://github.com/lincbrain/fiber-bundle-segmentation-tool.git
 cd fiber-bundle-segmentation-tool
 conda env create -f environment.yml          # once
 conda activate fiberseg                      # in every new terminal
@@ -67,7 +67,7 @@ python segment.py --help                     # all options
 **Install** (once):
 
 ```bash
-git clone https://github.com/J-Yash/fiber-bundle-segmentation-tool.git
+git clone https://github.com/lincbrain/fiber-bundle-segmentation-tool.git
 cd fiber-bundle-segmentation-tool
 conda env create -f environment.yml     # creates the `fiberseg` environment (~4 GB download, 10–30 min)
 ```

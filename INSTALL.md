@@ -71,7 +71,7 @@ The tool's code is on GitHub. Download it with `git` into your home folder:
 
 ```bash
 cd ~
-git clone https://github.com/J-Yash/fiber-bundle-segmentation-tool.git
+git clone https://github.com/lincbrain/fiber-bundle-segmentation-tool.git
 ```
 
 This creates the folder `~/fiber-bundle-segmentation-tool`. If it says `git: command not found`,
