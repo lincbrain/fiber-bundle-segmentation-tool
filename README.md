@@ -1,34 +1,115 @@
 # Fiber bundle segmentation tool
 
 Automatically segments tracer-labeled fiber bundles in dark-field histology slides (`.jp2`).
-Several trained models are available (nnU-Net, DINOv3, synthetic-data UNet, UNet, pretrained UNet).
-Each slide gets a black-and-white mask where the fiber bundles are white and, optionally, a
-Neurolucida `.ASC` file with the bundle contours and the tissue outline.
+You give it one or more slide images. For each slide, it gives back a black-and-white image (a
+**mask**) where the fiber bundles are white and, if you ask for it, a Neurolucida `.ASC` file with
+the bundle contours and the tissue outline. Five trained models are available: nnU-Net, DINOv3,
+a synthetic-data UNet ("Syntract"), a UNet and a pretrained UNet.
 
-> **Lab members (Martinos filesystem):** nothing to install. Use `segment.sh` and follow
-> [USER_GUIDE.md](USER_GUIDE.md).
->
-> **Your own Linux computer, never used conda?** Follow the step-by-step [INSTALL.md](INSTALL.md).
+> **New to Linux, conda or the command line?** Follow the step-by-step [INSTALL.md](INSTALL.md)
+> first. It covers everything from installing conda to segmenting your first slide.
 
-## 1. Install
+## Contents
 
-You need Linux, an NVIDIA GPU (recommended; CPU works but is slow), ~16 GB of free RAM, and
-[conda](https://conda-forge.org/download/) (Miniforge or Anaconda).
+- [Quick start](#quick-start)
+- [1. Installation](#1-installation)
+- [2. Download the model weights](#2-download-the-model-weights)
+- [3. Running the tool](#3-running-the-tool)
+- [4. Which model?](#4-which-model)
+- [5. Long runs: keep going after you close the terminal](#5-long-runs-keep-going-after-you-close-the-terminal)
+- [6. Understanding the results](#6-understanding-the-results)
+- [7. Check the masks by eye](#7-check-the-masks-by-eye)
+- [8. Options](#8-options)
+- [9. Troubleshooting](#9-troubleshooting)
+- [10. Updating](#10-updating)
+- [Authors and contact](#authors-and-contact)
+- [For developers](#for-developers)
+
+---
+
+## Quick start
 
 ```bash
-cd segmentation_tool
-conda env create -f environment.yml     # once; creates the `fiberseg` environment
-conda activate fiberseg                 # every time you open a new terminal
+git clone https://github.com/J-Yash/fiber-bundle-segmentation-tool.git
+cd fiber-bundle-segmentation-tool
+conda env create -f environment.yml          # once
+conda activate fiberseg                      # in every new terminal
+
+# weights of the model(s) you want (here: synthetic; see section 2)
+hf download lincbrain/fiber-bundle-segmentation-tool --include "synthetic/*" --local-dir weights
+
+# every .jp2 in a folder; add --ascii for Neurolucida files
+python segment.py --input /path/to/slides --output_dir /path/to/results --model synthetic
+
+# try all 5 models on one slide -> NAME_model_comparison.png (to choose a model)
+python run_test.py --input /path/to/slide.jp2 --output_dir /path/to/test
+
+# masks outlined on the slides -> NAME_<model>_overlay.png (after a segmentation run)
+python overlay.py --input /path/to/slides --output_dir /path/to/results --model synthetic
+
+python segment.py --help                     # all options
 ```
 
-Step-by-step instructions, including installing conda and troubleshooting: [INSTALL.md](INSTALL.md).
+---
 
-## 2. Get the model weights
+## 1. Installation
 
-The trained weights are **not public yet**. If you received this folder from us, they are
-already in `weights/`. Otherwise ask the authors for them (see Contact) and put them in a folder
-named `weights/` next to `segment.py`, laid out like this. You only need the models you want to
-use:
+**You need:**
+
+| | |
+|---|---|
+| Computer | Linux, 64-bit (`uname -m` prints `x86_64`) |
+| Graphics card | An **NVIDIA GPU** is strongly recommended (`nvidia-smi` shows it; driver 525 or newer). Without one the tool runs on the CPU, which is much slower (up to ~30 min per large slide instead of 1–7 min). |
+| Memory (RAM) | At least **16 GB free** while it runs. Decoding a large slide uses ~14 GB. |
+| Disk space | ~10 GB for the software, plus 0.2–1.8 GB per model's weights (5.4 GB for all five) |
+| Software | `git` and [conda](https://conda-forge.org/download/) (Miniforge recommended, or Anaconda) |
+
+**Install** (once):
+
+```bash
+git clone https://github.com/J-Yash/fiber-bundle-segmentation-tool.git
+cd fiber-bundle-segmentation-tool
+conda env create -f environment.yml     # creates the `fiberseg` environment (~4 GB download, 10–30 min)
+```
+
+Then, **in every new terminal**, activate the environment before running the tool:
+
+```bash
+conda activate fiberseg
+```
+
+Check that the GPU is found: `python -c "import torch; print('GPU available:', torch.cuda.is_available())"`.
+Step-by-step instructions, including installing conda and git, and installation troubleshooting:
+[INSTALL.md](INSTALL.md).
+
+---
+
+## 2. Download the model weights
+
+The trained weights are on Hugging Face:
+**[huggingface.co/lincbrain/fiber-bundle-segmentation-tool](https://huggingface.co/lincbrain/fiber-bundle-segmentation-tool)**.
+Download them into a folder named `weights/` inside the repository folder. You only need the models
+you want to use. With the `fiberseg` environment active, from the repository folder:
+
+```bash
+# one model (replace synthetic with nnunet, dino, unet or unet_pretrained)
+hf download lincbrain/fiber-bundle-segmentation-tool --include "synthetic/*" --local-dir weights
+
+# several models: repeat --include
+hf download lincbrain/fiber-bundle-segmentation-tool --include "nnunet/*" --include "dino/*" --local-dir weights
+
+# all five models (5.4 GB)
+hf download lincbrain/fiber-bundle-segmentation-tool --local-dir weights
+```
+
+| Model | Download size |
+|---|---|
+| `synthetic` | 0.2 GB |
+| `nnunet`, `unet`, `unet_pretrained` | 1.2 GB each |
+| `dino` | 1.8 GB |
+
+If a download is interrupted, run the same command again: finished files are skipped. Afterwards,
+`weights/` looks like this:
 
 ```
 weights/
@@ -40,170 +121,300 @@ weights/
 └── dino/                 fold0.ckpt ... fold4.ckpt
 ```
 
-If the weights are somewhere else, add `--weights_dir /path/to/weights` to the command, or set
-it once with `export SEGMENTATION_WEIGHTS_DIR=/path/to/weights`.
-
-## 3. Run
-
-```bash
-conda activate fiberseg
-
-# every .jp2 in a folder
-python segment.py --input /path/to/slides/ --output_dir /path/to/results/ --model synthetic
-
-# one slide, or several files/folders
-python segment.py --input slide_a.jp2 slide_b.jp2 --output_dir /path/to/results/ --model nnunet
-```
-
-For a long run that keeps going after you close the terminal (progress goes to the log file):
-
-```bash
-nohup python -u segment.py --input /path/to/slides/ --output_dir /path/to/results/ --model unet \
-    > /path/to/results_log.txt 2>&1 &
-tail -f /path/to/results_log.txt        # watch progress (Ctrl+C stops watching, not the run)
-```
-
-Masks that already exist are skipped, so rerunning the same command resumes an interrupted run.
-`python segment.py --help` lists all options.
-
-## Models
-
-| `--model`         | What it is                                                                 | Trained on | Time per large slide (GPU) |
-|-------------------|----------------------------------------------------------------------------|------------|--------------------------|
-| `nnunet`          | nnU-Net 2D, all bundle densities (ensemble of 5 folds). Usually more conservative. | Dataset301 | ~1 min |
-| `dino`            | DINOv3 foundation-model encoder + UNet decoder, topology-aware training (ensemble of 5 models). Usually predicts more bundle, but also more false positives. | Dataset301 | ~7 min |
-| `synthetic`       | Syntract: UNet trained on tractography-based synthetic + real data (MICCAI 2026). Usually predicts more bundle, but also more false positives. | Synthetic images + one brain only (MF191) | ~3 min |
-| `unet`            | UNet (ensemble of 5 models)                                                | Dataset301 | ~7 min                   |
-| `unet_pretrained` | Same, but first pretrained on unlabeled histology (ensemble of 5 models)   | Unlabeled slides (pretraining), then Dataset301 | ~7 min |
-
-### Training and validation data
-
-| | `nnunet`, `dino`, `unet`, `unet_pretrained` (Dataset301) | `synthetic` (Syntract) |
-|---|---|---|
-| **Annotated training sections** | MR256 1–32, MF191 1–16, MN115 17–27 (59 sections) | MF191 1–30 (whole brain) |
-| **Other training data** | `unet_pretrained` only: unlabeled LINC slides (pretraining) | Synthetic images from MF278 tractography (70% of each batch) |
-| **Validation** | 5-fold cross-validation over the 59 sections (~12 per fold, the 3 brains mixed) | MR256: 27 sections (1–32 except 5, 10, 15, 20, 26) |
-
-Section numbers are the section index within each brain. All annotations are the LINC dense, moderate
-and light bundle masks merged into one "bundle" label, at OME-Zarr level 4 (~7 µm/px).
-
-Details:
-- **Folds:** each of the 5 models of an ensemble is trained on ~47 of the 59 sections and validated on
-  the other ~12; the tool averages all 5. Each method made its own random split: nnU-Net its
-  `splits_final.json`, the UNets scikit-learn `KFold` (shuffled, seed 42), DINO its own `make_folds` (seed 0).
-- `dino` read the same sections directly from the LINC OME-Zarrs (`MR256v3:1-32;MN115v3:17-27;MF191:1-16`),
-  so its labels may include annotation edits made after Dataset301 was built (2025-03).
-- `unet_pretrained` was first pretrained without labels (image reconstruction) on the LINC OME-Zarr
-  stacks in `/space/aspasia/2/users/linc/000003/rawdata/` (the first 15 subject folders for training,
-  the rest for validation). The exact list of brains wasn't recorded, and LINC has grown since then.
-- `synthetic` is a single model (no folds). Its real data are `Dataset503_WholeMF191` (30% of each
-  batch) and its validation set `Dataset502_ValidationShot` (real data only). The synthetic images are
-  rendered on the fly by Syntract from 95 MF278 tractography bundles (`.trk`) registered to the MF278 blockface.
-
-It's worth trying more than one model on a few slides and comparing the results by eye: `run_test.py`
-does this for you (see "Compare the models / check the masks by eye" below).
-
-## Compare the models / check the masks by eye
-
-```bash
-# all 5 models on one section -> NAME_model_comparison.png
-python run_test.py --input /path/to/slide.jp2 --output_dir /path/to/test/
-
-# outlines of one model's masks on the slides -> NAME_<model>_overlay.png (after segment.py)
-python overlay.py --input /path/to/slides/ --output_dir /path/to/results/ --model nnunet
-```
-
-`run_test.py` runs `segment.py` with each model (in the order of the table above) and saves the masks
-plus `NAME_model_comparison.png`: the slide alone and one panel per model, ~1500 px each. It takes
-the time of all 5 models together (~25 min per large slide; add `--no_mirroring` for a faster first
-look). Other options are passed on to `segment.py`. `overlay.py` takes the same `--input`,
-`--output_dir` and `--model` as the `segment.py` run and saves `NAME_<model>_overlay.png` (~2500 px)
-next to each mask. In both, the masks are drawn as **cyan outlines** (not filled, so the tissue inside
-stays visible) on the slide, which is shown at ~14 µm/px and brightened, since dark-field slides
-are very dark at this size.
-
-## Output
-
-For each slide `NAME.jp2`, the tool writes `NAME_<model>_mask.png` to `--output_dir`:
-a black-and-white image where **white (255) = fiber bundle**, **black (0) = background**.
-
-**Resolution:** masks are **16x smaller** than the original jp2 in each direction (≈7.0 µm per
-pixel for 0.44 µm/px scans). This is the resolution the models work at. To map a mask pixel
-`(row, col)` back to the full-resolution slide, multiply both coordinates by 16. The mask matches
-level 4 of an OME-Zarr pyramid of the slide.
-
-**Neurolucida ASCII (`--ascii`):** also writes `NAME_<model>.ASC`, a Neurolucida V3 text file
-to open on top of the original slide as a starting point for manual annotation. It contains:
-- `"fibers"` (red): one closed contour per detected bundle (and per hole in a bundle);
-- `"outline"` (green): the tissue outline, found automatically from the slide image.
-
-Coordinates are in **micrometres** by default (`--ascii_units um`), Neurolucida's unit, so the
-contours have the same size as ones drawn by hand in Neurolucida. The pixel size is read from each
-jp2's own metadata (`xmp:PixelWidth`, 0.4397 µm for the MF275 scans; 0.44 µm with a warning if
-missing). The origin is the image's top-left corner and y points up, so the slide lies at negative
-y: a mask pixel `(row, col)` has its centre at `x = (col + 0.5) * 16 * pixel_size`,
-`y = -(row + 0.5) * 16 * pixel_size`. (Checked on MF275 s22 against a partial outline traced by
-hand in Neurolucida: same scale to within 1%; the two files differ only by a shift, since the
-hand-traced one used an origin set in Neurolucida.)
-
-For pixel coordinates (e.g. for IMOD), use `--ascii_units level4` (pixels of the mask, like the
-PNG; `x` = column, `y` = `height - 1 - row`, as in `1-zarr2ascii.py`) or `--ascii_units level0`
-(pixels of the original full-resolution jp2; each mask pixel maps to the centre of the 16x16 block
-of original pixels it covers, and y is flipped with the full height from the jp2 header). These
-are saved as `NAME_<model>_level4.ASC` / `NAME_<model>_level0.ASC`. In every case the contours are
-traced on the mask, so they have its detail (~7 µm), only the units differ. `z` is 0 (one 2D file
-per slide). If the mask PNG already
-exists, `--ascii` only creates the missing `.ASC` (the slide is decoded again for the outline,
-but not re-segmented).
-
-## Useful options
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--threshold` | 0.5 (dino: 0.2) | Lower → more (and less certain) bundle pixels; higher → fewer. |
-| `--min_size` | 200 (unet models and dino), 800 (synthetic), 0 (nnunet) | Removes detections smaller than this many mask pixels (1 pixel ≈ 49 µm²). |
-| `--no_mirroring` | off | Faster, slightly less accurate. Good for a quick first look. Not used by `dino`. |
-| `--ascii` | off | Also write a Neurolucida `.ASC` file per slide (see Output). |
-| `--ascii_units` | um | `.ASC` coordinates in micrometres (`um`, for Neurolucida), or in pixels of the mask (`level4`) or of the original full-resolution jp2 (`level0`). |
-| `--overwrite` | off | Recompute masks (and `.ASC` files) that already exist (e.g. after changing `--threshold`). |
-| `--weights_dir` | `./weights` | Where the model weights are (see section 2). |
-| `--device` | `cuda` if available | e.g. `cuda:1` for a second GPU, `cpu` without a GPU. |
-| `--reduce` | 4 | Decode at 1/2^reduce resolution. Leave at 4 for scans at 0.44 µm/px. |
-
-## Troubleshooting
-
-- **`FAILED: ... could not decode jp2 (file truncated or corrupt?)`**: the file can't be read,
-  usually because it was cut off during copying. The rest of the batch still runs, and the failed
-  files are listed at the end.
-- **`ERROR: Model '...': checkpoint not found: ...`**: that model's weights aren't in the weights
-  folder (section 2), or `--weights_dir` points to the wrong place.
-- **`Killed`, or the machine becomes very slow**: not enough RAM. Decoding a large slide uses
-  ~14 GB.
-- **Empty mask**: this can be correct (no labeled bundles in that section, e.g. sections far from
-  the injection), but check the slide by eye.
-
-## Contact
-
-Kyriaki-Margarita Bintsi
+**Weights somewhere else** (e.g. a shared disk): add `--weights_dir /path/to/weights` to the
+commands, or set it once with `export SEGMENTATION_WEIGHTS_DIR=/path/to/weights`.
 
 ---
 
-## For lab members (Martinos filesystem)
+## 3. Running the tool
 
-`segment.sh` (and `run_test.sh`, `overlay.sh` for the scripts above) runs the tool with the lab's shared conda envs and `models_lab.json`, which points
-to the original checkpoint locations (`Unets_and_MAEs/`, `data_synthesis/`, `nnunet_segmentation/`, nothing
-copied). For `nnunet`, the `"python"` key in `models_lab.json` makes `segment.py` restart itself
-with the shared `nnUNet` env's python, since nnunetv2 isn't installed in the `lightning` env. The
-jp2 decoder path is passed on in `OPJ_DECOMPRESS`. Step-by-step instructions: [USER_GUIDE.md](USER_GUIDE.md).
+With the environment active (`conda activate fiberseg`), from the repository folder:
+
+```bash
+python segment.py \
+    --input       WHAT_TO_SEGMENT \
+    --output_dir  WHERE_TO_SAVE_RESULTS \
+    --model       WHICH_MODEL
+```
+
+The `\` at the end of a line continues the command on the next one; you can also type it all on one
+line. To run it from another folder, give the full path to the script, e.g.
+`python ~/fiber-bundle-segmentation-tool/segment.py ...`.
+
+| Part | What to write | Example |
+|---|---|---|
+| `--input` | A **folder** of `.jp2` slides (segments all of them), **one `.jp2` file**, or several of either separated by spaces | `/data/MN121/slides` |
+| `--output_dir` | A folder for the results. It is created if it doesn't exist. Use a different folder per subject/model to keep things tidy | `/data/results/MN121_synthetic` |
+| `--model` | One of `nnunet`, `dino`, `synthetic`, `unet`, `unet_pretrained` (see section 4) | `synthetic` |
+
+**A whole subject (every slide in the folder):**
+```bash
+python segment.py --input /data/MN121/slides --output_dir /data/results/MN121_synthetic --model synthetic
+```
+
+**A single slide:**
+```bash
+python segment.py --input /data/MN121/slides/mn121FR_c06_s22nDF.jp2 \
+    --output_dir /data/results/MN121_synthetic --model synthetic
+```
+
+**A few chosen slides:**
+```bash
+python segment.py --input /data/slides/slide_10.jp2 /data/slides/slide_20.jp2 /data/slides/slide_30.jp2 \
+    --output_dir /data/results/test --model unet
+```
+
+> **Tips**
+> - If a path contains spaces, put it in quotes: `--input "/path/with spaces/slides"`.
+> - To stop a run, press `Ctrl+C`. Masks that were already saved are kept.
+> - Masks that already exist are skipped, so rerunning the same command resumes an interrupted run.
+> - `python segment.py --help` lists all options (section 8).
+
+What you see while it runs:
+
+```
+Model 'synthetic': ...                        <- the model you chose
+[3/45] mn121FR_c06_s03nDF.jp2                 <- slide 3 of 45
+  image 6410x7245: 598 windows x 1 model(s)
+    300/598 windows (7s)                      <- progress within the slide
+  saved .../mn121FR_c06_s03nDF_synthetic_mask.png (28s)
+...
+Done: 45/45 slides processed.
+```
+
+---
+
+## 4. Which model?
+
+| `--model` | What it is | Trained on | Time per large slide (GPU) |
+|---|---|---|---|
+| `nnunet` | nnU-Net 2D, a widely used self-configuring segmentation method (ensemble of 5 folds). **Usually more conservative.** | Dataset301 | ~1 min |
+| `dino` | DINOv3 foundation-model encoder + UNet decoder, with topology-aware training that favors connected bundles (ensemble of 5 models). **Usually finds more bundle, but also more false detections.** | Dataset301 | ~7 min |
+| `synthetic` | "Syntract": UNet trained on tractography-based synthetic images plus the annotated slides of **one brain only (MF191)** (MICCAI 2026). **Usually finds more bundle, but also more false detections.** | Synthetic images + MF191 | ~3 min |
+| `unet` | A standard UNet (ensemble of 5 models) | Dataset301 | ~7 min |
+| `unet_pretrained` | Like `unet`, but first pretrained on many unlabeled slides (ensemble of 5 models) | Unlabeled slides (pretraining), then Dataset301 | ~7 min |
+
+The models make different trade-offs, and no single one is best on every brain. A good approach:
+
+1. Pick 1–3 representative slides and run **all 5 models** on them with `run_test.py` (section 4b).
+2. Look at the comparison picture(s) and choose the model that works best for your subject.
+3. Run that model on the whole subject (sections 3 and 5), and check the results with `overlay.py`
+   (section 7).
+
+### 4a. Training and validation data
+
+| | `nnunet`, `dino`, `unet`, `unet_pretrained` (Dataset301) | `synthetic` (Syntract) |
+|---|---|---|
+| **Annotated training sections** | 59 sections from 3 brains: **MR256** 1–32 (whole brain), **MF191** 1–16 (front half), **MN115** 17–27 (back half) | **MF191** 1–30 (whole brain) only |
+| **Other training data** | `unet_pretrained` only: unlabeled LINC slides (pretraining, no annotations) | Synthetic images from **MF278** tractography (70% of each batch) |
+| **Validation** | 5-fold cross-validation over the 59 sections (~12 per fold, the 3 brains mixed), then the 5 models are combined | **MR256**: 27 sections (1–32 except 5, 10, 15, 20, 26) |
+
+Section numbers are the section index within each brain. All annotations are the LINC dense,
+moderate and light bundle masks merged into one "bundle" label, at OME-Zarr level 4 (~7 µm/px).
+
+Details:
+- **Folds:** each of the 5 models of an ensemble is trained on ~47 of the 59 sections and validated
+  on the other ~12; the tool averages all 5. Each method made its own random split: nnU-Net its
+  `splits_final.json`, the UNets scikit-learn `KFold` (shuffled, seed 42), DINO its own `make_folds`
+  (seed 0).
+- `dino` read the same sections directly from the LINC OME-Zarrs (`MR256v3:1-32;MN115v3:17-27;MF191:1-16`),
+  so its labels may include annotation edits made after Dataset301 was built (2025-03).
+- `unet_pretrained` was first pretrained without labels (image reconstruction) on the LINC OME-Zarr
+  stacks of dataset 000003 (the first 15 subject folders for training, the rest for validation). The
+  exact list of brains wasn't recorded, and LINC has grown since then.
+- `synthetic` is a single model (no folds). Its real data are `Dataset503_WholeMF191` (30% of each
+  batch) and its validation set `Dataset502_ValidationShot` (real data only). The synthetic images
+  are rendered on the fly by Syntract from 95 MF278 tractography bundles (`.trk`) registered to the
+  MF278 blockface.
+
+### 4b. Try all models on one slide
+
+```bash
+python run_test.py --input /data/MN121/slides/mn121FR_c06_s22nDF.jp2 --output_dir /data/results/MN121_test
+```
+
+This runs `segment.py` with each of the 5 models, one after the other, in the order of the table
+above. That takes the time of all 5 together: ~25 min for a large slide, or add `--no_mirroring`
+for a faster, slightly less accurate look. It needs the weights of all 5 models (section 2).
+
+It saves **`NAME_model_comparison.png`** in the output folder: six panels of the slide (~1500 px
+each), the first one alone and the others with the bundles found by each model **outlined in
+cyan**. Only the outline is drawn, so you can see the tissue inside. The slide is brightened so it's
+visible at this size. Each model's mask is also saved, so if you rerun the command, only the picture
+is redone. You can give several slides after `--input`: you get one picture per slide. Other options
+(e.g. `--device cuda:1`) are passed on to `segment.py`.
+
+---
+
+## 5. Long runs: keep going after you close the terminal
+
+A whole subject can take **several hours** with the 5-model ensembles. If you close the terminal or
+your connection drops, a normal run stops. To avoid that, start it with `nohup` and send the messages
+to a log file:
+
+```bash
+nohup python -u segment.py \
+    --input /data/MN121/slides \
+    --output_dir /data/results/MN121_unet \
+    --model unet \
+    > /data/results/MN121_unet_log.txt 2>&1 &
+```
+
+The only changes from a normal run are `nohup` and `-u` at the start (`-u` makes the progress appear
+in the log as it happens) and `> LOGFILE 2>&1 &` at the end. You can now close the terminal.
+
+- **Check progress** (`Ctrl+C` stops watching, not the run):
+  `tail -f /data/results/MN121_unet_log.txt`
+- **Finished?** The last lines of the log say `Done: X/Y slides processed.`
+- **Interrupted?** Run **exactly the same command** again. Slides that already have a mask are
+  skipped, so it continues where it stopped.
+
+---
+
+## 6. Understanding the results
+
+### Masks
+
+For every slide `NAME.jp2`, you get **`NAME_<model>_mask.png`** in your output folder, for example
+`mn121FR_c06_s22nDF_synthetic_mask.png`.
+
+- **White (255) = fiber bundle, black (0) = everything else.**
+- **The mask is 16 times smaller** than the original slide in each direction (≈7.0 µm per pixel for
+  0.44 µm/px scans). This is the resolution the models work at. It covers the whole slide with the
+  same layout, just smaller: to map a mask pixel `(row, col)` back to the full-resolution slide,
+  multiply both coordinates by 16.
+- If you work with the OME-Zarr version of the data, the mask matches **level 4** of the pyramid.
+- You can open the PNGs in any image viewer, or in Fiji/ImageJ.
+- **An all-black mask** means no bundles were found. That is expected for sections without labeled
+  fibers (e.g. far from the injection), but check the slide if it surprises you.
+
+### Neurolucida files (`--ascii`)
+
+Add `--ascii` to the command to also get **`NAME_<model>.ASC`** for every slide: a Neurolucida V3
+text file to open on top of the original slide, as a starting point for manual annotation. It
+contains two kinds of closed contour:
+- `"fibers"` (red): one contour per detected bundle (and per hole in a bundle);
+- `"outline"` (green): the outline of the tissue section, found automatically from the slide image.
+
+Already ran the segmentation without `--ascii`? Run the same command again with `--ascii` added:
+only the `.ASC` files are made, without segmenting again (the slide is still decoded once for the
+outline, which takes a little time).
+
+**Coordinates.** By default (`--ascii_units um`) they are in **micrometres**, Neurolucida's unit,
+so the contours have the same size as ones drawn by hand in Neurolucida.
+- The pixel size is read from each jp2's own metadata (`xmp:PixelWidth`, e.g. 0.4397 µm for the
+  MF275 scans). If it is missing, 0.44 µm is used, with a warning.
+- The origin is the image's top-left corner and y points up, so the slide lies at negative y: a mask
+  pixel `(row, col)` has its centre at `x = (col + 0.5) * 16 * pixel_size`,
+  `y = -(row + 0.5) * 16 * pixel_size`.
+- If your Neurolucida session uses a different origin, the contours appear shifted (not resized):
+  move them onto the slide once. (Checked on MF275 s22 against a partial outline traced by hand in
+  Neurolucida: same scale to within 1%; the two files differed only by a shift.)
+
+For **pixel coordinates** instead (e.g. for IMOD):
+- `--ascii_units level4`: pixels of the mask, like the PNG (`x` = column, `y` = `height - 1 - row`).
+  Saved as `NAME_<model>_level4.ASC`.
+- `--ascii_units level0`: pixels of the original full-resolution jp2. Each mask pixel maps to the
+  centre of the 16×16 block of original pixels it covers, and y is flipped with the full height from
+  the jp2 header. Saved as `NAME_<model>_level0.ASC`.
+
+In every case the contours are traced on the mask, so they have its detail (~7 µm); only the units
+differ. `z` is 0 (one 2D file per slide).
+
+---
+
+## 7. Check the masks by eye
+
+The masks alone are hard to judge. To see them on the slide, run `overlay.py` with **the same
+`--input`, `--output_dir` and `--model`** as the segmentation:
+
+```bash
+python overlay.py --input /data/MN121/slides --output_dir /data/results/MN121_synthetic --model synthetic
+```
+
+For every slide that has a mask, this saves **`NAME_<model>_overlay.png`** next to it: the slide
+(brightened so it's visible, ~2500 pixels wide, ~14 µm/px) with each detected bundle **outlined in
+cyan**. Only the outline is drawn, so you can see the tissue inside. It takes ~30 s per slide and
+needs no GPU.
+
+To compare all models on the same slide, use `run_test.py` (section 4b).
+
+---
+
+## 8. Options
+
+Add these to the `segment.py` command only if you need them:
+
+| Option | Default | What it does |
+|---|---|---|
+| `--threshold` | 0.5 (dino: 0.2) | How confident the model must be before it marks a pixel as bundle. **Lower** = more bundle (catches faint fibers, but more false detections); **higher** = less. |
+| `--min_size` | 200 (unet, unet_pretrained, dino), 800 (synthetic), 0 = off (nnunet) | Removes detected spots smaller than this many mask pixels (1 pixel ≈ 7×7 µm ≈ 49 µm²). Raise it if you get many small specks, e.g. `--min_size 1500`. |
+| `--no_mirroring` | off | Faster (~4×), slightly less accurate. Good for a quick test. Not used by `dino`. |
+| `--ascii` | off | Also save a Neurolucida `.ASC` file per slide (section 6). |
+| `--ascii_units` | `um` | `.ASC` coordinates in micrometres (`um`, for Neurolucida), or in pixels of the mask (`level4`) or of the original full-resolution jp2 (`level0`). |
+| `--overwrite` | off | Recompute masks (and `.ASC` files) that already exist. Without it, existing ones are skipped. |
+| `--weights_dir` | `./weights` | Where the model weights are (section 2). Also settable with `SEGMENTATION_WEIGHTS_DIR`. |
+| `--device` | `cuda` if available | Which GPU to use if the machine has several and one is busy (`cuda:0`, `cuda:1`, ...), or `cpu`. |
+| `--reduce` | 4 | Decode the jp2 at 1/2^reduce resolution. Leave at 4 for scans at 0.44 µm/px; only change it if your scans have a different native pixel size. |
+| `--stride_ratio` | 0.25 | Sliding-window step as a fraction of the 1024 px patch. nnU-Net always uses its own setting (0.5). |
+
+If you change `--threshold` or `--min_size`, use a **new output folder** (or add `--overwrite`).
+Otherwise slides that already have a mask are skipped and nothing changes.
+
+---
+
+## 9. Troubleshooting
+
+| Message | What it means / what to do |
+|---|---|
+| `ERROR: Model '...': checkpoint not found: ...` | That model's weights aren't in the weights folder. Download them (section 2), or check that `--weights_dir` points to the right place. |
+| `FAILED: ... could not decode jp2 (file truncated or corrupt?)` | That slide file is damaged, usually from an incomplete copy. The other slides are still processed, and the failed ones are listed at the end. Get a fresh copy of the file. |
+| `No .jp2 files found in the given input(s).` | The folder has no files ending in `.jp2`. Check the path. |
+| `Input not found: ...` | Typo in the path, or a path with spaces that isn't in quotes. |
+| `invalid choice: ...` after `--model` | Model name misspelled. Use exactly `nnunet`, `dino`, `synthetic`, `unet` or `unet_pretrained`. |
+| `python: command not found`, `No module named torch`, `opj_decompress not found` or `hf: command not found` | The environment isn't active in this terminal: run `conda activate fiberseg`. |
+| `Permission denied` | You can't write to the output folder (pick one in your own space), or you can't read the slides. |
+| `CUDA out of memory` | Another program is using the GPU. Check with `nvidia-smi`, then try later or use another GPU with `--device cuda:1`. |
+| `Killed`, or the computer becomes very slow | Not enough memory (RAM). Large slides need ~16 GB free. Close other programs, or use a bigger machine. |
+| All-black mask | Can be correct (no labeled bundles in that section, e.g. far from the injection), but check the slide by eye (section 7). |
+
+More installation problems (conda, GPU driver, network): see the troubleshooting table in
+[INSTALL.md](INSTALL.md). When you ask for help, include the **command you ran** and the **last ~20
+lines of the output or log file**.
+
+---
+
+## 10. Updating
+
+From the repository folder:
+
+```bash
+git pull                                      # new version of the code
+conda activate fiberseg
+conda env update -f environment.yml --prune   # only needed if environment.yml changed, but always safe
+```
+
+If the release notes say the weights changed, rerun your `hf download` command from section 2: only
+the changed files are downloaded.
+
+---
+
+## Authors and contact
+
+Developed by Kyriaki-Margarita Bintsi.
+
+Questions and bug reports: open an issue on the GitHub repository (**Issues** tab).
+
+---
 
 ## For developers
 
-- `segment.py`: CLI and inference: jp2 decoding (OpenJPEG `opj_decompress`, reduced
-  resolution), Z-score normalization with the training statistics, 1024px sliding window with
-  Gaussian blending, mirroring TTA and ensembling, then thresholding and small-component removal.
-  The UNet inference logic follows `data_synthesis/synthetic-tracer-histology-segmentation/predict.py`. It was checked to give
-  a pixel-identical mask on `imagesTs_MR243fixed/bundle_001_0000.png`.
-- `unet.py`: inference-only copy of `FlexibleUNet` from `data_synthesis/synthetic-tracer-histology-segmentation/model.py`.
+- `segment.py`: CLI and inference: jp2 decoding (OpenJPEG `opj_decompress`, reduced resolution),
+  Z-score normalization with the training statistics, 1024 px sliding window with Gaussian blending,
+  mirroring TTA and ensembling, then thresholding and small-component removal. The UNet inference
+  logic follows `predict.py` of the training code (`synthetic-tracer-histology-segmentation`), and
+  was checked to give a pixel-identical mask on a test image.
+- `unet.py`: inference-only copy of `FlexibleUNet` from the training code's `model.py`.
   Checkpoints are loaded strictly (only the loss's `criterion.*` buffer is dropped).
 - `dinov3_unet.py`: **generated** verbatim copy of the DINOv3 model and its inference from
   [topology-aware-fiber-bundle-segmentation](https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation)
@@ -226,46 +437,44 @@ jp2 decoder path is passed on in `OPJ_DECOMPRESS`. Step-by-step instructions: [U
   preprocessing (crop to non-zero, per-image Z-score), sliding window, mirroring and fold
   ensembling is nnU-Net's own code, with the `nnUNetv2_predict` defaults (`checkpoint_final.pth`,
   step 0.5). Dataset301's saved postprocessing is empty (`postprocessing.pkl` = `([], [])`), so
-  none is applied, and `min_size` defaults to 0. Checked against the stored
-  `nnUNet_prediction/Dataset301_FiberBundle/MR243` predictions (bundle_005: 9 of 8.5M pixels
-  differ, GPU numerical noise), and a black border around the input gives identical
-  probabilities, so the uncropped jp2 can be fed directly.
-- `ascii_export.py`: the `--ascii` export. Contour extraction and the ASC format follow
-  `1-zarr2ascii.py`, and the tissue outline follows `histo_mask.py` (grayscale slide downsampled
+  none is applied, and `min_size` defaults to 0. Checked against the stored nnU-Net predictions
+  for MR243 (bundle_005: 9 of 8.5M pixels differ, GPU numerical noise), and a black border around
+  the input gives identical probabilities, so the uncropped jp2 can be fed directly.
+- `ascii_export.py`: the `--ascii` export. Contour extraction and the ASC format follow the lab's
+  `1-zarr2ascii.py`, and the tissue outline follows its `histo_mask.py` (grayscale slide downsampled
   8x, contrast enhancement, Otsu, the 1–2 largest contours filled, upsampled, then the script's
-  erode/dilate sequence), both from `/autofs/space/aglaea_001/users/projects/ascii-convert/chiara/`.
-  Its cv2 calls are replaced by numpy/scipy, so it also runs in the nnU-Net env (checked to give
-  identical masks to cv2). Changes from the scripts: (0) coordinates are in µm (or, with `--ascii_units`,
-  mask or full-resolution pixels) instead of `1-zarr2ascii.py`'s `0.0105 * 2**level` units (same orientation and file format); (1) masks are
-  zero-padded before contouring, so
-  objects touching the image edge still give closed contours; (2) `histo_mask.py`'s contrast step
-  wrapped around in uint8 (`+ 140`, `* 255`), so grey values ~100-116, e.g. around the bright
-  injection site, were cut out of the tissue; it is clipped instead; (3) outline pieces smaller
-  than 10% of the largest (specks broken off by the final erosions) are dropped and holes filled,
-  so each section gets one outline (two if the hemispheres are separate).
+  erode/dilate sequence). Its cv2 calls are replaced by numpy/scipy, so OpenCV isn't needed
+  (checked to give identical masks to cv2). Changes from the scripts: (0) coordinates are in µm
+  (or, with `--ascii_units`, mask or full-resolution pixels) instead of `1-zarr2ascii.py`'s
+  `0.0105 * 2**level` units (same orientation and file format); (1) masks are zero-padded before
+  contouring, so objects touching the image edge still give closed contours; (2) `histo_mask.py`'s
+  contrast step wrapped around in uint8 (`+ 140`, `* 255`), so grey values ~100-116, e.g. around
+  the bright injection site, were cut out of the tissue; it is clipped instead; (3) outline pieces
+  smaller than 10% of the largest (specks broken off by the final erosions) are dropped and holes
+  filled, so each section gets one outline (two if the hemispheres are separate).
 - `overlay.py` / `run_test.py`: the PNGs for checking masks by eye. The slide is decoded at
   `--reduce` + 1 (half the masks' resolution; faster and enough for display), scaled so its 99.9th
   percentile is white, and the masks' outlines are matplotlib contours of the full-resolution mask.
-  `run_test.py` runs `segment.py` once per model in a subprocess (so the nnU-Net env switch still
-  works) and passes unknown options on to it.
-- `models.json` (portable, paths relative to `--weights_dir`) and `models_lab.json` (lab,
-  absolute paths): model registries. Each checkpoint glob pattern must match exactly one file.
-  Per-model `threshold` and `min_size` are the defaults for `--threshold` and `--min_size`. The
-  registry used by default is `models.json`, or the file named in the `SEGMENTATION_MODELS_FILE`
-  environment variable (set by `segment.sh`).
+  `run_test.py` runs `segment.py` once per model in a subprocess and passes unknown options on to it.
+- `models.json`: the model registry. Checkpoint paths are glob patterns relative to `--weights_dir`
+  (absolute paths are also accepted), and each must match exactly one file. Per-model `threshold`
+  and `min_size` are the defaults for `--threshold` and `--min_size`. Another registry can be used
+  with `--models_file` or the `SEGMENTATION_MODELS_FILE` environment variable. An entry may also
+  have a `"python"` key: the path of another environment's python (e.g. one where nnunetv2 is
+  installed), with which `segment.py` then restarts itself for that model; the jp2 decoder found in
+  the first environment is handed over in `OPJ_DECOMPRESS`.
 
 **DINO model files.** The `dino` entry needs only `"checkpoints"`: one checkpoint per fold. These
 can be the original Lightning checkpoints (`fold0.ckpt` … `fold4.ckpt` of
-`dinov3_frozen_bce_topograph_5fold`) or `best.pt` files from `train.py`. The lab config points to
-the student's repo in place. No Hugging Face account or backbone download is needed (see
-`dinov3_unet.py` above).
+`dinov3_frozen_bce_topograph_5fold`) or `best.pt` files from that repo's `train.py`. No Hugging Face
+account or backbone download is needed (see `dinov3_unet.py` above).
 
-**Updating the DINO code** after changes in the student's repo: run
-`python update_dinov3_unet.py`. It regenerates `dinov3_unet.py` by copying her classes and
-functions verbatim. Don't edit `dinov3_unet.py` by hand. Afterwards, re-check that the tool still
-matches her `predict.py` exactly.
+**Updating the DINO code** after changes in that repo: clone it, then run
+`python update_dinov3_unet.py /path/to/topology-aware-fiber-bundle-segmentation`. It regenerates
+`dinov3_unet.py` by copying the classes and functions verbatim. Don't edit `dinov3_unet.py` by hand.
+Afterwards, re-check that the tool still matches that repo's `predict.py` exactly.
 
-**Adding another model:** add an entry to `models.json` (and `models_lab.json`). A model with the
-same `FlexibleUNet` architecture only needs the entry. A different architecture needs a new
-`"architecture"` value, plus loading and inference code for it in `segment.py` (see how
-`dinov3_unet` is handled).
+**Adding another model:** add an entry to `models.json` and upload its weights to the Hugging Face
+repository in their own folder. A model with the same `FlexibleUNet` architecture only needs the
+entry. A different architecture needs a new `"architecture"` value, plus loading and inference code
+for it in `segment.py` (see how `dinov3_unet` is handled).

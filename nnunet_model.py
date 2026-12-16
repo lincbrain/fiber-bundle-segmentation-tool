@@ -8,8 +8,8 @@ ensembling are exactly nnU-Net's, as with:
 The image is passed in the layout nnU-Net's NaturalImage2DIO produces when it reads a PNG
 (float32, (channels, 1, H, W), spacing (999, 1, 1)).
 
-Requires nnunetv2, which lives in its own conda env; segment.py switches to that env automatically
-(see the "python" key in models.json).
+Requires nnunetv2 (installed in the fiberseg env from environment.yml). If nnunetv2 lives in a
+separate conda env instead, a "python" key in the model registry makes segment.py switch to it.
 """
 import os
 import warnings
@@ -25,7 +25,10 @@ def load_predictor(model_folder: str, folds: List[int], checkpoint_name: str, de
     for fold in folds:
         checkpoint = Path(model_folder) / f"fold_{fold}" / checkpoint_name
         if not checkpoint.exists():
-            raise FileNotFoundError(f"nnU-Net checkpoint not found: {checkpoint}")
+            raise FileNotFoundError(
+                f"nnU-Net checkpoint not found: {checkpoint}\n"
+                f"Download this model's weights (README.md, section 2), or point --weights_dir to the "
+                f"folder that contains them.")
         print(f"  loading {checkpoint}")
 
     from nnunetv2.inference.predict_from_raw_data import nnUNetPredictor

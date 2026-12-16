@@ -60,7 +60,8 @@ def resolve_checkpoints(name: str, entry: dict) -> List[str]:
         if not matches:
             raise FileNotFoundError(
                 f"Model '{name}': checkpoint not found: {pattern}\n"
-                f"If this model's checkpoint hasn't been added yet, put it there or edit the path in models.json.")
+                f"Download this model's weights (README.md, section 2), or point --weights_dir to the "
+                f"folder that contains them.")
         if len(matches) != 1:
             raise FileNotFoundError(
                 f"Model '{name}': checkpoint pattern must match exactly one file, "
@@ -74,7 +75,7 @@ def load_models(name: str, entry: dict, device: torch.device, use_mirroring: boo
     if architecture not in ("flexible_unet", "dinov3_unet", "nnunet"):
         raise ValueError(f"Model '{name}': unsupported architecture '{architecture}'")
     if architecture == "nnunet":
-        import nnunet_model  # needs nnunetv2, only available in the nnU-Net env
+        import nnunet_model  # imported here so the other models don't need nnunetv2
         return [nnunet_model.load_predictor(entry["model_folder"], entry["folds"], entry["checkpoint_name"],
                                             device, use_mirroring)]
     models = []
@@ -260,7 +261,7 @@ def resolve_entry_paths(entry: dict, weights_dir: Path) -> dict:
 
 
 def main():
-    # The lab wrapper (segment.sh) points this to models_lab.json; everyone else uses models.json
+    # models.json by default; SEGMENTATION_MODELS_FILE selects another registry (e.g. the Martinos lab wrappers)
     registry_default = Path(os.environ.get('SEGMENTATION_MODELS_FILE', TOOL_DIR / 'models.json'))
     registry = load_registry(registry_default) if registry_default.exists() else {}
 
@@ -314,7 +315,8 @@ def main():
     min_size = entry.get("min_size", 0) if args.min_size is None else args.min_size
     threshold = entry.get("threshold", 0.5) if args.threshold is None else args.threshold
 
-    # Models that need their own conda env (e.g. nnU-Net): restart this script with that env's python.
+    # A registry entry with a "python" key (a model that lives in its own conda env, e.g. nnU-Net in the
+    # lab setup) restarts this script with that env's python. models.json has none: the fiberseg env has all.
     # The jp2 decoder found here is handed over, since the other env may not ship one.
     python = entry.get("python")
     if python and Path(sys.executable).resolve() != Path(python).resolve():

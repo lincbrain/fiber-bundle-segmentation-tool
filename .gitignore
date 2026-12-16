@@ -1,3 +1,22 @@
+# Model weights: downloaded from Hugging Face, never committed (see README.md)
 weights/
-__pycache__/
+*.ckpt
+*.pth
+*.pt
+*.safetensors
+
+# Martinos-only wrappers and registry (absolute lab paths; see lab/README.md)
+lab/
+
+# Outputs
 test_results/
+nohup.out
+*.log
+
+# Python / editors / OS
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store

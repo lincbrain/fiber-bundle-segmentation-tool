@@ -4,15 +4,18 @@ Regenerate dinov3_unet.py from the student's repository (topology-aware-fiber-bu
 Her classes and functions are copied verbatim (via the Python AST), so the tool runs exactly her
 model and inference code. Only load_checkpoint() at the end of the generated file is specific to
 this tool. Run after her code changes, then re-check that the tool still matches her predict.py:
-    python update_dinov3_unet.py [/path/to/topology-aware-fiber-bundle-segmentation]
+    git clone https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation
+    python update_dinov3_unet.py /path/to/topology-aware-fiber-bundle-segmentation
 """
 import ast
 import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(sys.argv[1] if len(sys.argv) > 1 else
-            '/autofs/space/atropos_003/users/kb1049/topology-aware-fiber-bundle-segmentation')
+if len(sys.argv) != 2:
+    sys.exit("Usage: python update_dinov3_unet.py /path/to/topology-aware-fiber-bundle-segmentation\n"
+             "(a clone of https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation)")
+REPO = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent / 'dinov3_unet.py'
 
 # (file in her repo, names to copy), in the order they appear in the generated module

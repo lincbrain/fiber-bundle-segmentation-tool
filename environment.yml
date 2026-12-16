@@ -18,3 +18,4 @@ dependencies:
       - torch==2.6.0              # the default Linux wheel includes CUDA
       - nnunetv2==2.5.1           # nnunet model
       - transformers>=4.56,<6     # dino model (DINOv3)
+      - huggingface_hub>=0.34     # `hf download` for the model weights (README, section 2)

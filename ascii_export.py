@@ -2,7 +2,7 @@
 Neurolucida ASCII (.ASC) export of a segmentation mask, together with an automatic tissue outline.
 
 The ASC format, contour extraction and orientation follow Chiara's 1-zarr2ascii.py, and the tissue
-outline follows histo_mask.py (both in /autofs/space/aglaea_001/users/projects/ascii-convert/chiara/).
+outline follows histo_mask.py (both internal lab scripts, from the lab's ascii-convert project).
 The cv2 calls of histo_mask.py are replaced by scipy/numpy equivalents (checked to give identical
 masks), so this also runs in the nnU-Net env, which has no OpenCV.
 """
