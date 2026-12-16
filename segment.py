@@ -8,7 +8,7 @@ checkpoints), thresholded, cleaned of small components and saved as a binary PNG
 --ascii, the bundle contours and an automatic tissue outline are also written as a Neurolucida
 ASCII (.ASC) file (ascii_export.py).
 
-The UNet inference logic follows data_synthesis/synthetic-tracer-histology-segmentation/predict.py. The DINOv3 model uses its
+The UNet inference logic follows predict.py of the training code (synthetic-tracer-histology-segmentation). The DINOv3 model uses its
 own inference code (dinov3_unet.py), copied from topology-aware-fiber-bundle-segmentation/predict.py.
 
 Example:

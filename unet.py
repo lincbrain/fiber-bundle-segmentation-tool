@@ -1,7 +1,8 @@
 """
 FlexibleUNet architecture, inference only.
 
-Copied from data_synthesis/synthetic-tracer-histology-segmentation/model.py (same architecture as Unets_and_MAEs/models/unet.py).
+Copied from model.py of the training code (synthetic-tracer-histology-segmentation); the same
+architecture as the UNet of the Unets_and_MAEs training code.
 The training-only parts (Lightning module, losses, metrics, wandb, optimizers) are removed so
 the tool only needs torch. The layer names are unchanged, so the original Lightning
 checkpoints load directly (see load_checkpoint).
