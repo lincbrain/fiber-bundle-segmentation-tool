@@ -22,6 +22,7 @@ a synthetic-data UNet ("Syntract"), a UNet and a pretrained UNet.
 - [8. Options](#8-options)
 - [9. Troubleshooting](#9-troubleshooting)
 - [10. Updating](#10-updating)
+- [Models and citations](#models-and-citations)
 - [Authors and contact](#authors-and-contact)
 - [License](#license)
 - [For developers](#for-developers)
@@ -397,6 +398,81 @@ conda env update -f environment.yml --prune   # only needed if environment.yml c
 
 If the release notes say the weights changed, rerun your `hf download` command from section 2: only
 the changed files are downloaded.
+
+---
+
+## Models and citations
+
+Each model comes from published work. If you use this tool, please cite the paper(s) of the model(s)
+you used.
+
+| Model | Paper | Training code |
+|---|---|---|
+| `unet`, `unet_pretrained` | Bintsi et al., *Fully Automated Segmentation of Fiber Bundles in Anatomic Tracing Data*, CDMRI, MICCAI 2025 ([arXiv:2508.12942](https://arxiv.org/abs/2508.12942)). These are the paper's final models, without and with self-supervised pretraining. | [lincbrain/fiber-bundle-segmentation](https://github.com/lincbrain/fiber-bundle-segmentation) |
+| `synthetic` | Bintsi et al., *Tractography-Driven Synthetic Data Generation for Fiber Bundle Segmentation in Tracer Histology*, MICCAI 2026 ([arXiv:2606.26898](https://arxiv.org/abs/2606.26898)) | [lincbrain/synthetic-tracer-histology-segmentation](https://github.com/lincbrain/synthetic-tracer-histology-segmentation); synthetic images made with [Syntract](https://github.com/Sparsh57/Syntract) |
+| `dino` | Romero Avila et al., *Topology-Aware Training and Spatial Diagnostics for Fiber Bundle Segmentation in Tracer Histology*, CDMRI Workshop, MICCAI 2026. Built on DINOv3 (Siméoni et al., 2025) and trained with the Topograph loss (Lux et al., ICLR 2025). | [jromero158486/topology-aware-fiber-bundle-segmentation](https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation) |
+| `nnunet` | nnU-Net (Isensee et al., *Nature Methods* 2021), trained on Dataset301, the dataset split of the CDMRI 2025 paper above | [MIC-DKFZ/nnUNet](https://github.com/MIC-DKFZ/nnUNet) (nnU-Net v2) |
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@misc{bintsi2025fiberbundles,
+  title         = {Fully Automated Segmentation of Fiber Bundles in Anatomic Tracing Data},
+  author        = {Bintsi, Kyriaki-Margarita and Balbastre, Ya{\"e}l and Wu, Jingjing and Lehman, Julia F. and Haber, Suzanne N. and Yendiki, Anastasia},
+  year          = {2025},
+  eprint        = {2508.12942},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  note          = {Accepted at CDMRI, MICCAI 2025}
+}
+
+@article{bintsi2026tractography,
+  title   = {Tractography-Driven Synthetic Data Generation for Fiber Bundle Segmentation in Tracer Histology},
+  author  = {Bintsi, Kyriaki-Margarita and Makharia, Sparsh and Balbastre, Ya{\"e}l and Avila, Joselyn Romero and Lehman, Julia F and Haber, Suzanne N and Yendiki, Anastasia},
+  journal = {arXiv preprint arXiv:2606.26898},
+  year    = {2026}
+}
+
+@inproceedings{romeroavila2026topology,
+  title     = {Topology-Aware Training and Spatial Diagnostics for Fiber Bundle Segmentation in Tracer Histology},
+  author    = {Romero Avila, Joselyn and Bintsi, Kyriaki-Margarita and Habte, Ermias and Lehman, Julia F. and Haber, Suzanne N. and Yendiki, Anastasia},
+  booktitle = {International Workshop on Computational Diffusion MRI},
+  year      = {2026}
+}
+
+@article{isensee2021nnunet,
+  title   = {nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation},
+  author  = {Isensee, Fabian and Jaeger, Paul F. and Kohl, Simon A. A. and Petersen, Jens and Maier-Hein, Klaus H.},
+  journal = {Nature Methods},
+  volume  = {18},
+  number  = {2},
+  pages   = {203--211},
+  year    = {2021},
+  doi     = {10.1038/s41592-020-01008-z}
+}
+
+@misc{simeoni2025dinov3,
+  title         = {DINOv3},
+  author        = {Sim{\'e}oni, Oriane and Vo, Huy V. and Seitzer, Maximilian and others},
+  year          = {2025},
+  eprint        = {2508.10104},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV}
+}
+
+@inproceedings{lux2025topograph,
+  title     = {Topograph: An Efficient Graph-Based Framework for Strictly Topology Preserving Image Segmentation},
+  author    = {Lux, Laurin and Berger, Alexander H. and Weers, Alexander and Stucki, Nico and Rueckert, Daniel and Bauer, Ulrich and Paetzold, Johannes},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025}
+}
+```
+
+</details>
+
+Publications using the `dino` model must also acknowledge DINOv3, as its license requires (see
+[License](#license)).
 
 ---
 
