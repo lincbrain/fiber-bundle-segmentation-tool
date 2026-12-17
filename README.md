@@ -23,6 +23,7 @@ a synthetic-data UNet ("Syntract"), a UNet and a pretrained UNet.
 - [9. Troubleshooting](#9-troubleshooting)
 - [10. Updating](#10-updating)
 - [Authors and contact](#authors-and-contact)
+- [License](#license)
 - [For developers](#for-developers)
 
 ---
@@ -404,6 +405,21 @@ the changed files are downloaded.
 Developed by [Kyriaki-Margarita Bintsi](https://github.com/bintsi).
 
 Questions and bug reports: open an issue on the GitHub repository (**Issues** tab).
+
+---
+
+## License
+
+The code is released under the [MIT License](LICENSE). `dinov3_unet.py` is copied from
+[topology-aware-fiber-bundle-segmentation](https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation),
+also under the MIT License; its copyright notice is included in [LICENSE](LICENSE).
+
+The model weights are on [Hugging Face](https://huggingface.co/lincbrain/tracer-fiberseg):
+
+| Model | License |
+|---|---|
+| `nnunet`, `synthetic`, `unet`, `unet_pretrained` | MIT License |
+| `dino` | [DINOv3 License](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) (Meta): the checkpoints contain Meta's original DINOv3 encoder weights. Redistribution must follow its terms, and publications using the `dino` model must acknowledge DINOv3. |
 
 ---
 
