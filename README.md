@@ -410,7 +410,7 @@ you used.
 |---|---|---|
 | `unet`, `unet_pretrained` | Bintsi et al., *Fully Automated Segmentation of Fiber Bundles in Anatomic Tracing Data*, CDMRI, MICCAI 2025 ([arXiv:2508.12942](https://arxiv.org/abs/2508.12942)). These are the paper's final models, without and with self-supervised pretraining. | [lincbrain/fiber-bundle-segmentation](https://github.com/lincbrain/fiber-bundle-segmentation) |
 | `synthetic` | Bintsi et al., *Tractography-Driven Synthetic Data Generation for Fiber Bundle Segmentation in Tracer Histology*, MICCAI 2026 ([arXiv:2606.26898](https://arxiv.org/abs/2606.26898)) | [lincbrain/synthetic-tracer-histology-segmentation](https://github.com/lincbrain/synthetic-tracer-histology-segmentation); synthetic images made with [Syntract](https://github.com/Sparsh57/Syntract) |
-| `dino` | Romero Avila et al., *Topology-Aware Training and Spatial Diagnostics for Fiber Bundle Segmentation in Tracer Histology*, CDMRI Workshop, MICCAI 2026. Built on DINOv3 (Siméoni et al., 2025) and trained with the Topograph loss (Lux et al., ICLR 2025). | [jromero158486/topology-aware-fiber-bundle-segmentation](https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation) |
+| `dino` | Romero Avila et al., *Topology-Aware Training and Spatial Diagnostics for Fiber Bundle Segmentation in Tracer Histology*, CDMRI Workshop, MICCAI 2026 ([arXiv:2609.04454](https://arxiv.org/abs/2609.04454)). Built on DINOv3 (Siméoni et al., 2025) and trained with the Topograph loss (Lux et al., ICLR 2025). | [jromero158486/topology-aware-fiber-bundle-segmentation](https://github.com/jromero158486/topology-aware-fiber-bundle-segmentation) |
 | `nnunet` | nnU-Net (Isensee et al., *Nature Methods* 2021), trained on Dataset301, the dataset split of the CDMRI 2025 paper above | [MIC-DKFZ/nnUNet](https://github.com/MIC-DKFZ/nnUNet) (nnU-Net v2) |
 
 <details>
@@ -438,7 +438,9 @@ you used.
   title     = {Topology-Aware Training and Spatial Diagnostics for Fiber Bundle Segmentation in Tracer Histology},
   author    = {Romero Avila, Joselyn and Bintsi, Kyriaki-Margarita and Habte, Ermias and Lehman, Julia F. and Haber, Suzanne N. and Yendiki, Anastasia},
   booktitle = {International Workshop on Computational Diffusion MRI},
-  year      = {2026}
+  year      = {2026},
+  eprint    = {2609.04454},
+  archivePrefix = {arXiv}
 }
 
 @article{isensee2021nnunet,
