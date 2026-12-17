@@ -30,13 +30,13 @@ a synthetic-data UNet ("Syntract"), a UNet and a pretrained UNet.
 ## Quick start
 
 ```bash
-git clone https://github.com/lincbrain/fiber-bundle-segmentation-tool.git
-cd fiber-bundle-segmentation-tool
+git clone https://github.com/lincbrain/tracer-fiberseg.git
+cd tracer-fiberseg
 conda env create -f environment.yml          # once
 conda activate fiberseg                      # in every new terminal
 
 # weights of the model(s) you want (here: synthetic; see section 2)
-hf download lincbrain/fiber-bundle-segmentation-tool --include "synthetic/*" --local-dir weights
+hf download lincbrain/tracer-fiberseg --include "synthetic/*" --local-dir weights
 
 # every .jp2 in a folder; add --ascii for Neurolucida files
 python segment.py --input /path/to/slides --output_dir /path/to/results --model synthetic
@@ -67,8 +67,8 @@ python segment.py --help                     # all options
 **Install** (once):
 
 ```bash
-git clone https://github.com/lincbrain/fiber-bundle-segmentation-tool.git
-cd fiber-bundle-segmentation-tool
+git clone https://github.com/lincbrain/tracer-fiberseg.git
+cd tracer-fiberseg
 conda env create -f environment.yml     # creates the `fiberseg` environment (~4 GB download, 10–30 min)
 ```
 
@@ -87,19 +87,19 @@ Step-by-step instructions, including installing conda and git, and installation 
 ## 2. Download the model weights
 
 The trained weights are on Hugging Face:
-**[huggingface.co/lincbrain/fiber-bundle-segmentation-tool](https://huggingface.co/lincbrain/fiber-bundle-segmentation-tool)**.
+**[huggingface.co/lincbrain/tracer-fiberseg](https://huggingface.co/lincbrain/tracer-fiberseg)**.
 Download them into a folder named `weights/` inside the repository folder. You only need the models
 you want to use. With the `fiberseg` environment active, from the repository folder:
 
 ```bash
 # one model (replace synthetic with nnunet, dino, unet or unet_pretrained)
-hf download lincbrain/fiber-bundle-segmentation-tool --include "synthetic/*" --local-dir weights
+hf download lincbrain/tracer-fiberseg --include "synthetic/*" --local-dir weights
 
 # several models: repeat --include
-hf download lincbrain/fiber-bundle-segmentation-tool --include "nnunet/*" --include "dino/*" --local-dir weights
+hf download lincbrain/tracer-fiberseg --include "nnunet/*" --include "dino/*" --local-dir weights
 
 # all five models (5.4 GB)
-hf download lincbrain/fiber-bundle-segmentation-tool --local-dir weights
+hf download lincbrain/tracer-fiberseg --local-dir weights
 ```
 
 | Model | Download size |
@@ -139,7 +139,7 @@ python segment.py \
 
 The `\` at the end of a line continues the command on the next one; you can also type it all on one
 line. To run it from another folder, give the full path to the script, e.g.
-`python ~/fiber-bundle-segmentation-tool/segment.py ...`.
+`python ~/tracer-fiberseg/segment.py ...`.
 
 | Part | What to write | Example |
 |---|---|---|

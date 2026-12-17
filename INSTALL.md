@@ -71,10 +71,10 @@ The tool's code is on GitHub. Download it with `git` into your home folder:
 
 ```bash
 cd ~
-git clone https://github.com/lincbrain/fiber-bundle-segmentation-tool.git
+git clone https://github.com/lincbrain/tracer-fiberseg.git
 ```
 
-This creates the folder `~/fiber-bundle-segmentation-tool`. If it says `git: command not found`,
+This creates the folder `~/tracer-fiberseg`. If it says `git: command not found`,
 install git with conda first, then run the two commands above again:
 
 ```bash
@@ -84,7 +84,7 @@ conda install -n base -c conda-forge git
 Check it:
 
 ```bash
-ls ~/fiber-bundle-segmentation-tool
+ls ~/tracer-fiberseg
 ```
 
 You should see `segment.py`, `environment.yml`, `README.md`, `INSTALL.md` and a few other files.
@@ -97,7 +97,7 @@ This downloads Python, PyTorch (the deep-learning library) and the rest, about 4
 It takes 10–30 minutes, depending on your internet connection:
 
 ```bash
-cd ~/fiber-bundle-segmentation-tool
+cd ~/tracer-fiberseg
 conda env create -f environment.yml
 ```
 
@@ -115,13 +115,13 @@ something like:
 ## Step 4: Download the trained models (once per model)
 
 The trained models ("weights") are on Hugging Face:
-[huggingface.co/lincbrain/fiber-bundle-segmentation-tool](https://huggingface.co/lincbrain/fiber-bundle-segmentation-tool).
+[huggingface.co/lincbrain/tracer-fiberseg](https://huggingface.co/lincbrain/tracer-fiberseg).
 You only need the models you want to use. To start, download the `synthetic` model (0.2 GB):
 
 ```bash
 conda activate fiberseg
-cd ~/fiber-bundle-segmentation-tool
-hf download lincbrain/fiber-bundle-segmentation-tool --include "synthetic/*" --local-dir weights
+cd ~/tracer-fiberseg
+hf download lincbrain/tracer-fiberseg --include "synthetic/*" --local-dir weights
 ```
 
 Other models, later, the same way: replace `synthetic` with `nnunet`, `dino`, `unet` or
@@ -132,7 +132,7 @@ are skipped. See [README, section 2](README.md#2-download-the-model-weights) for
 Check it:
 
 ```bash
-ls ~/fiber-bundle-segmentation-tool/weights
+ls ~/tracer-fiberseg/weights
 ```
 
 You should see a folder for each model you downloaded (e.g. `synthetic`).
@@ -143,7 +143,7 @@ You should see a folder for each model you downloaded (e.g. `synthetic`).
 
 ```bash
 conda activate fiberseg
-cd ~/fiber-bundle-segmentation-tool
+cd ~/tracer-fiberseg
 python -c "import torch; print('GPU available:', torch.cuda.is_available())"
 ```
 
@@ -174,7 +174,7 @@ conda activate fiberseg
 Then run the tool:
 
 ```bash
-python ~/fiber-bundle-segmentation-tool/segment.py \
+python ~/tracer-fiberseg/segment.py \
     --input       WHAT_TO_SEGMENT \
     --output_dir  WHERE_TO_SAVE_RESULTS \
     --model       WHICH_MODEL \
@@ -189,7 +189,7 @@ python ~/fiber-bundle-segmentation-tool/segment.py \
   They are in micrometres, like contours drawn in Neurolucida. (`--ascii_units level4` or
   `level0` gives pixel coordinates instead, e.g. for IMOD.)
 
-To see all options: `python ~/fiber-bundle-segmentation-tool/segment.py --help`. The
+To see all options: `python ~/tracer-fiberseg/segment.py --help`. The
 [README](README.md) explains how to choose a model (section 4), long runs that continue after you
 close the terminal (section 5), the results (section 6), checking the masks by eye (section 7), the
 options (section 8) and error messages (section 9).
@@ -199,7 +199,7 @@ options (section 8) and error messages (section 9).
 ## Updating to a new version
 
 ```bash
-cd ~/fiber-bundle-segmentation-tool
+cd ~/tracer-fiberseg
 git pull
 conda activate fiberseg
 conda env update -f environment.yml --prune
@@ -212,8 +212,8 @@ needed if `environment.yml` changed, but always safe). If the weights changed to
 ## Uninstalling
 
 ```bash
-conda env remove -n fiberseg                 # removes the tool's software
-rm -rf ~/fiber-bundle-segmentation-tool      # removes the tool and the downloaded weights
+conda env remove -n fiberseg   # removes the tool's software
+rm -rf ~/tracer-fiberseg       # removes the tool and the downloaded weights
 ```
 
 To also remove conda itself, delete the `~/miniforge3` folder and remove the
